@@ -112,29 +112,54 @@
         </div>
     </div>
 
-    <!-- Programas de Doble Titulacion -->
-    <section class="uai-card p-4 mb-4">
-        <h2 class="h5 fw-bold text-uai-blue mb-3">
-            <i class="bi bi-award-fill me-2 text-uai-gold"></i>Programas de Doble Titulacion Disponibles
-        </h2>
-        <div th:if="${#lists.isEmpty(dobleTitulacion)}" class="small text-muted">
-            No hay programas de doble titulacion activos en este momento.
-        </div>
-        <div class="row g-3" th:if="${!#lists.isEmpty(dobleTitulacion)}">
-            <div class="col-md-6" th:each="dt : ${dobleTitulacion}">
-                <div class="border rounded-3 p-3 h-100 bg-light">
-                    <span class="badge badge-doble mb-2">DOBLE TITULACION</span>
-                    <h3 class="h6 fw-bold text-uai-blue mb-1" th:text="${dt.nombrePrograma}">Programa</h3>
-                    <div class="small text-muted mb-2" th:text="${dt.convenio.universidadSocia + ' · ' + dt.ciudad + ', ' + dt.pais}">UBO</div>
-                    <p class="small mb-2" th:text="${dt.descripcionAcademica}">Descripcion</p>
-                    <div class="small">
-                        <strong>Duracion:</strong> <span th:text="${dt.duracionMeses} + ' meses'">10 meses</span> &middot;
-                        <strong>Ingles min.:</strong> <span th:text="${dt.nivelInglesMinimo}">B1</span>
+    <!-- Programas de Doble Titulacion y Posgrado -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <section class="uai-card p-4 h-100">
+                <h2 class="h5 fw-bold text-uai-blue mb-3">
+                    <i class="bi bi-award-fill me-2 text-uai-gold"></i>Programas de Doble Titulacion
+                </h2>
+                <div th:if="${#lists.isEmpty(dobleTitulacion)}" class="small text-muted">
+                    No hay programas de doble titulacion activos en este momento.
+                </div>
+                <div class="d-grid gap-3" th:if="${!#lists.isEmpty(dobleTitulacion)}">
+                    <div class="border rounded-3 p-3 bg-light" th:each="dt : ${dobleTitulacion}">
+                        <span class="badge badge-doble mb-2">DOBLE TITULACION</span>
+                        <h3 class="h6 fw-bold text-uai-blue mb-1" th:text="${dt.nombrePrograma}">Programa</h3>
+                        <div class="small text-muted mb-2" th:text="${dt.convenio.universidadSocia + ' · ' + dt.ciudad + ', ' + dt.pais}">UBO</div>
+                        <p class="small mb-2" th:text="${dt.descripcionAcademica}">Descripcion</p>
+                        <div class="small">
+                            <strong>Duracion:</strong> <span th:text="${dt.duracionMeses} + ' meses'">10 meses</span> &middot;
+                            <strong>Ingles min.:</strong> <span th:text="${dt.nivelInglesMinimo}">B1</span>
+                        </div>
                     </div>
                 </div>
-            </div>
+            </section>
         </div>
-    </section>
+
+        <div class="col-lg-6">
+            <section class="uai-card p-4 h-100">
+                <h2 class="h5 fw-bold text-uai-blue mb-3">
+                    <i class="bi bi-mortarboard-fill me-2 text-uai-gold"></i>Programas de Posgrado e Investigacion
+                </h2>
+                <div th:if="${#lists.isEmpty(programasPosgrado)}" class="small text-muted">
+                    No hay programas de posgrado activos en este momento.
+                </div>
+                <div class="d-grid gap-3" th:if="${!#lists.isEmpty(programasPosgrado)}">
+                    <div class="border rounded-3 p-3 bg-light" th:each="pg : ${programasPosgrado}">
+                        <span class="badge badge-posgrado mb-2">POSGRADO</span>
+                        <h3 class="h6 fw-bold text-uai-blue mb-1" th:text="${pg.nombrePrograma}">Programa</h3>
+                        <div class="small text-muted mb-2" th:text="${pg.convenio.universidadSocia + ' · ' + pg.ciudad + ', ' + pg.pais}">UNESP</div>
+                        <p class="small mb-2" th:text="${pg.descripcionAcademica}">Descripcion</p>
+                        <div class="small">
+                            <strong>Duracion:</strong> <span th:text="${pg.duracionMeses} + ' meses'">6 meses</span> &middot;
+                            <strong>Idioma:</strong> <span th:text="${pg.idiomaRequerido + ' (' + pg.nivelInglesMinimo + ')'}">B1</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
 
     <!-- Mis Solicitudes de Homologacion -->
     <section class="uai-card p-4">
