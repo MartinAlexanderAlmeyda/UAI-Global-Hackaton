@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Notificaciones y Alertas')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar('notificaciones')}"></nav>
+
+<section class="uai-page-header">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <h1 class="h3 fw-bold mb-1"><i class="bi bi-bell me-2 text-uai-gold"></i>Centro de Notificaciones y Alertas (M05)</h1>
+            <p class="small text-white-50 mb-0">
+                Alertas de convocatorias proximas a vencer, actualizaciones de tus postulaciones y documentos pendientes.
+            </p>
+        </div>
+        <form th:if="${totalNoLeidas > 0}" th:action="@{/notificaciones/leer-todas}" method="post">
+            <button type="submit" class="btn btn-sm btn-uai-gold">
+                <i class="bi bi-check2-all me-1"></i>Marcar todas como leidas (<span th:text="${totalNoLeidas}">0</span>)
+            </button>
+        </form>
+    </div>
+</section>
+
+<div th:replace="~{fragments/layout :: alertas}"></div>
+
+<main class="container py-4">
+    <div th:if="${#lists.isEmpty(notificaciones)}" class="uai-card p-5 text-center text-muted">
+        <i class="bi bi-bell-slash fs-1 d-block mb-2"></i>
+        No tienes notificaciones registradas por ahora.
+    </div>
+
+    <div class="d-grid gap-3" th:if="${!#lists.isEmpty(notificaciones)}">
+        <div class="uai-card p-3 p-md-4"
+             th:each="n : ${notificaciones}"
+             th:classappend="${!n.leida ? 'border-start border-4 border-warning bg-uai-gold-soft' : ''}">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <span class="badge"
+                              th:classappend="${n.tipo == 'FECHA_LIMITE' ? 'bg-warning text-dark' : 'bg-uai-blue'}"
+                              th:text="${n.tipo}">ALERTA</span>
+                        <span th:if="${!n.leida}" class="badge bg-danger">NUEVA</span>
+                        <span class="small text-muted" th:text="${#temporals.format(n.fechaCreacion, 'dd/MM/yyyy HH:mm')}">Fecha</span>
+                    </div>
+                    <h2 class="h6 fw-bold text-uai-blue mb-1" th:text="${n.titulo}">Titulo</h2>
+                    <p class="small text-muted mb-0" th:text="${n.mensaje}">Mensaje</p>
+                </div>
+
+                <div class="d-flex gap-2 align-items-center">
+                    <a th:if="${n.enlaceDestino != null and !#strings.isEmpty(n.enlaceDestino)}"
+                       th:href="${n.enlaceDestino}" class="btn btn-sm btn-outline-uai">
+                        Ir al modulo
+                    </a>
+                    <form th:if="${!n.leida}" th:action="@{/notificaciones/{id}/leer(id=${n.id})}" method="post">
+                        <button type="submit" class="btn btn-sm btn-uai-primary">
+                            <i class="bi bi-check2 me-1"></i>Leida
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<th:block th:replace="~{fragments/layout :: footer}"></th:block>
+</body>
+</html>

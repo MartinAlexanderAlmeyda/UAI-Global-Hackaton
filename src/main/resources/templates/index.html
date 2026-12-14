@@ -1,110 +1,308 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>UAI Global | Movilidad Academica a un Clic</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body class="bg-light">
-<nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
-    <div class="container">
-        <a class="navbar-brand fw-bold" th:href="@{/}">UAI Global</a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#uaiNav">
-            <span class="navbar-toggler-icon"></span>
-        </button>
-        <div class="collapse navbar-collapse" id="uaiNav">
-            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-                <li class="nav-item"><a class="nav-link" th:href="@{/convenios}">Convenios</a></li>
-                <li class="nav-item"><a class="nav-link" th:href="@{/convocatorias}">Convocatorias</a></li>
-                <li class="nav-item"><a class="nav-link" th:href="@{/destinos}">Destinos</a></li>
-                <li class="nav-item"><a class="nav-link" th:href="@{/calculadora}">Calculadora</a></li>
-                <li class="nav-item"><a class="nav-link" th:href="@{/elegibilidad}">Elegibilidad</a></li>
-                <li class="nav-item" sec:authorize="isAuthenticated()"><a class="nav-link" th:href="@{/postulaciones}">Postulaciones</a></li>
-                <li class="nav-item" sec:authorize="hasAnyRole('COORDINADOR','ADMIN')"><a class="nav-link" th:href="@{/estadisticas}">Estadisticas</a></li>
-                <li class="nav-item" sec:authorize="hasAnyRole('COORDINADOR','ADMIN')"><a class="nav-link" th:href="@{/admin}">Admin</a></li>
-            </ul>
-            <div class="d-flex align-items-center gap-2">
-                <a class="btn btn-outline-light btn-sm" sec:authorize="isAnonymous()" th:href="@{/login}">Iniciar Sesion</a>
-                <form sec:authorize="isAuthenticated()" th:action="@{/logout}" method="post" class="d-inline">
-                    <span class="text-white small me-2" sec:authentication="name"></span>
-                    <button type="submit" class="btn btn-outline-light btn-sm">Salir</button>
-                </form>
-            </div>
+<head th:replace="~{fragments/layout :: head('Portal Institucional de Movilidad')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar('inicio')}"></nav>
+
+<!-- ==================== HERO INSTITUCIONAL (M01) ==================== -->
+<section class="uai-hero py-5">
+    <div class="container position-relative">
+        <div th:if="${resumen != null and resumen.anuncioInstitucional() != null}"
+             class="alert bg-uai-gold-soft text-dark border-0 shadow-sm d-flex align-items-center gap-2 mb-4 py-2 px-3 rounded-3">
+            <i class="bi bi-megaphone-fill text-uai-blue fs-5"></i>
+            <span class="small fw-semibold" th:text="${resumen.anuncioInstitucional()}">Anuncio UAI Global</span>
         </div>
-    </div>
-</nav>
 
-<header class="bg-white border-bottom py-5">
-    <div class="container">
-        <div class="alert alert-info mb-4" th:if="${resumen != null}" th:text="${resumen.anuncioInstitucional()}"></div>
-        <h1 class="display-5 fw-bold text-primary">UAI Global — Movilidad a un Clic</h1>
-        <p class="lead text-muted">
-            Direccion de Vinculacion Universidad-Empresa y Bolsa de Trabajo — Universidad Autonoma de Ica
-            (Sedes Chincha, Ica y Huacho). Mantiene tu pension UAI con convenios nacionales e internacionales.
-        </p>
-        <div class="row g-3 mt-3" th:if="${resumen != null}">
-            <div class="col-6 col-md-3">
-                <div class="card border-0 shadow-sm text-center p-3">
-                    <div class="fs-2 fw-bold text-primary" th:text="${resumen.totalConveniosActivos()}">0</div>
-                    <div class="small text-muted">Convenios Activos</div>
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7">
+                <span class="badge uai-gold-pill px-3 py-2 rounded-pill mb-3">
+                    <i class="bi bi-award-fill me-1"></i>Universidad Autonoma de Ica &middot; Chincha, Ica y Huacho
+                </span>
+                <h1 class="display-5 fw-bold mb-3">
+                    UAI Global: <span class="text-uai-gold">Movilidad a un Clic</span>
+                </h1>
+                <p class="lead text-white-50 mb-4">
+                    Explora convenios nacionales e internacionales, simula tu presupuesto manteniendo tu
+                    <strong class="text-white">pension regular UAI</strong>, evalua tu elegibilidad academica y postula en linea
+                    sin perder el ciclo (homologacion &ge; 70%).
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a th:href="@{/elegibilidad}" class="btn btn-uai-gold btn-lg px-4">
+                        <i class="bi bi-check2-circle me-1"></i>Evaluar mi Elegibilidad
+                    </a>
+                    <a th:href="@{/calculadora}" class="btn btn-outline-light btn-lg px-4">
+                        <i class="bi bi-calculator me-1"></i>Calcular Costo y Ahorro
+                    </a>
+                    <a th:href="@{/convocatorias}" class="btn btn-light text-uai-blue fw-semibold btn-lg px-4">
+                        <i class="bi bi-megaphone me-1"></i>Convocatorias 2026
+                    </a>
                 </div>
             </div>
-            <div class="col-6 col-md-3">
-                <div class="card border-0 shadow-sm text-center p-3">
-                    <div class="fs-2 fw-bold text-success" th:text="${resumen.totalPaises()}">0</div>
-                    <div class="small text-muted">Paises en Red</div>
-                </div>
-            </div>
-            <div class="col-6 col-md-3">
-                <div class="card border-0 shadow-sm text-center p-3">
-                    <div class="fs-2 fw-bold text-warning" th:text="${resumen.convocatoriasAbiertas()}">0</div>
-                    <div class="small text-muted">Convocatorias Vigentes</div>
-                </div>
-            </div>
-            <div class="col-6 col-md-3">
-                <div class="card border-0 shadow-sm text-center p-3">
-                    <div class="fs-2 fw-bold text-info" th:text="${resumen.totalPostulaciones()}">0</div>
-                    <div class="small text-muted">Postulaciones Reales</div>
-                </div>
-            </div>
-        </div>
-    </div>
-</header>
 
-<main class="container py-4">
-    <div class="mb-3" th:if="${seccionActiva != null}">
-        <span class="badge bg-primary fs-6" th:text="${seccionActiva}"></span>
-    </div>
-
-    <h2 class="h4 fw-bold mb-3">Convocatorias Destacadas (Periodos Marzo y Junio)</h2>
-    <div class="row g-3">
-        <div class="col-md-6" th:each="conv : ${destacadas}">
-            <div class="card h-100 shadow-sm">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="badge bg-secondary" th:text="${conv.modalidad}">MODALIDAD</span>
-                        <span class="badge bg-success" th:text="${conv.periodoSemestral + ' ' + conv.anio}">MARZO 2026</span>
+            <!-- Cifras de Impacto en Vivo desde BD -->
+            <div class="col-lg-5" th:if="${resumen != null}">
+                <div class="row g-3">
+                    <div class="col-6">
+                        <div class="uai-kpi-card gold-accent p-3 text-center text-dark">
+                            <div class="display-6 fw-bold text-uai-blue" th:text="${resumen.totalConveniosActivos()}">0</div>
+                            <div class="small text-muted fw-semibold">Convenios Activos</div>
+                        </div>
                     </div>
-                    <h3 class="h5 card-title" th:text="${conv.titulo}">Titulo</h3>
-                    <p class="card-text small text-muted mb-2" th:text="${conv.convenio.universidadSocia + ' (' + conv.convenio.pais + ')'}"></p>
-                    <p class="card-text small mb-0">
-                        Ciclo minimo: <strong th:text="${conv.cicloMinimo}">6</strong>.o |
-                        Homologacion minima: <strong th:text="${conv.porcentajeHomologacionMinimo}">70</strong>% |
-                        Cierre: <strong th:text="${conv.fechaCierre}">2026</strong>
+                    <div class="col-6">
+                        <div class="uai-kpi-card p-3 text-center text-dark">
+                            <div class="display-6 fw-bold text-success" th:text="${resumen.totalPaises()}">0</div>
+                            <div class="small text-muted fw-semibold">Paises en Red</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="uai-kpi-card p-3 text-center text-dark">
+                            <div class="display-6 fw-bold text-primary" th:text="${resumen.convocatoriasAbiertas()}">0</div>
+                            <div class="small text-muted fw-semibold">Convocatorias Vigentes</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="uai-kpi-card gold-accent p-3 text-center text-dark">
+                            <div class="display-6 fw-bold text-uai-blue" th:text="${resumen.totalPostulaciones()}">0</div>
+                            <div class="small text-muted fw-semibold">Postulaciones Reales</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div th:replace="~{fragments/layout :: alertas}"></div>
+
+<main class="container py-5">
+    <!-- ==================== BENEFICIOS CLAVE DEL CONVENIO ==================== -->
+    <section class="mb-5">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="uai-card p-4 h-100">
+                    <div class="text-uai-blue fs-2 mb-2"><i class="bi bi-piggy-bank-fill"></i></div>
+                    <h2 class="h5 fw-bold text-uai-blue">Pagas tu Pension UAI</h2>
+                    <p class="small text-muted mb-0">
+                        Gracias a los convenios vigentes, NO pagas la pension de la universidad de destino (7x a 8x mayor).
+                        Solo asumes tus gastos logisticos de viaje y manutencion.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="uai-card p-4 h-100">
+                    <div class="text-success fs-2 mb-2"><i class="bi bi-laptop"></i></div>
+                    <h2 class="h5 fw-bold text-uai-blue">Alternativa COIL (USD 0)</h2>
+                    <p class="small text-muted mb-0">
+                        Si cuentas con presupuesto limitado, participa en cursos colaborativos internacionales virtuales
+                        <strong>COIL</strong> con certificacion internacional y costo de viaje cero.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="uai-card p-4 h-100">
+                    <div class="text-uai-gold fs-2 mb-2"><i class="bi bi-patch-check-fill"></i></div>
+                    <h2 class="h5 fw-bold text-uai-blue">Sin Perder el Ciclo (&ge; 70%)</h2>
+                    <p class="small text-muted mb-0">
+                        Desde el 6.o al 10.o ciclo en Chincha, Ica o Huacho, valida al menos el 70% de equivalencia
+                        curricular y accede incluso a programas de Doble Titulacion.
                     </p>
                 </div>
             </div>
         </div>
-    </div>
+    </section>
+
+    <!-- ==================== RESUMEN CONVENIOS NACIONALES E INTERNACIONALES ==================== -->
+    <section class="mb-5">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+            <div>
+                <h2 class="h4 fw-bold text-uai-blue mb-0">Red de Convenios Activos</h2>
+                <p class="small text-muted mb-0">Universidades socias en Peru y Latinoamerica / Europa</p>
+            </div>
+            <a th:href="@{/convenios}" class="btn btn-outline-uai btn-sm">
+                Ver catalogo completo <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+        <div class="row g-3">
+            <div class="col-lg-6">
+                <div class="uai-card p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h3 class="h6 fw-bold text-uai-blue mb-0">
+                            <i class="bi bi-globe-americas me-2 text-uai-gold"></i>Convenios Internacionales
+                        </h3>
+                        <span class="badge bg-uai-blue" th:text="${#lists.size(conveniosInternacionales)} + ' activos'">0 activos</span>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <span th:each="conv : ${conveniosInternacionales}" class="badge bg-light text-dark border py-2 px-3">
+                            <strong th:text="${conv.pais}">Pais</strong> &middot;
+                            <span th:text="${conv.universidadSocia}">Universidad</span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="uai-card p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h3 class="h6 fw-bold text-uai-blue mb-0">
+                            <i class="bi bi-geo-alt-fill me-2 text-uai-gold"></i>Convenios Nacionales (Peru)
+                        </h3>
+                        <span class="badge bg-success" th:text="${#lists.size(conveniosNacionales)} + ' activos'">0 activos</span>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <span th:each="conv : ${conveniosNacionales}" class="badge bg-light text-dark border py-2 px-3">
+                            <strong th:text="${conv.ciudad}">Ciudad</strong> &middot;
+                            <span th:text="${conv.universidadSocia}">Universidad</span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== CONVOCATORIAS DESTACADAS + PROXIMAS FECHAS ==================== -->
+    <section class="mb-5">
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h4 fw-bold text-uai-blue mb-0">Convocatorias Destacadas (Marzo y Junio)</h2>
+                    <a th:href="@{/convocatorias}" class="btn btn-sm btn-outline-uai">Explorar todas</a>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6" th:each="conv : ${destacadas}">
+                        <div class="uai-card uai-card-hover p-3 h-100 d-flex flex-column">
+                            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-1">
+                                <span class="badge"
+                                      th:classappend="${conv.modalidad.name() == 'COIL' ? 'badge-coil' : (conv.modalidad.name() == 'DOBLE_TITULACION' ? 'badge-doble' : (conv.modalidad.name() == 'POSGRADO' ? 'badge-posgrado' : 'badge-presencial'))}"
+                                      th:text="${conv.modalidad}">MODALIDAD</span>
+                                <span class="badge"
+                                      th:classappend="${conv.estado.name() == 'PROXIMA_A_VENCER' ? 'bg-warning text-dark' : (conv.estado.name() == 'ABIERTA' ? 'bg-success' : 'bg-secondary')}"
+                                      th:text="${conv.estado}">ABIERTA</span>
+                            </div>
+                            <h3 class="h6 fw-bold text-uai-blue mb-1" th:text="${conv.titulo}">Titulo</h3>
+                            <p class="small text-muted mb-2">
+                                <i class="bi bi-building me-1"></i>
+                                <span th:text="${conv.convenio.universidadSocia + ' (' + conv.convenio.pais + ')'}">Universidad</span>
+                            </p>
+                            <div class="small text-muted mb-3">
+                                <div><i class="bi bi-calendar-event me-1"></i>Periodo: <strong th:text="${conv.periodoSemestral + ' ' + conv.anio}">MARZO 2026</strong></div>
+                                <div><i class="bi bi-mortarboard me-1"></i>Ciclo &ge; <strong th:text="${conv.cicloMinimo}">6</strong>.o &middot; Homol. &ge; <strong th:text="${conv.porcentajeHomologacionMinimo}">70</strong>%</div>
+                                <div><i class="bi bi-people me-1"></i>Vacantes disponibles: <strong th:text="${conv.vacantesDisponibles}">5</strong></div>
+                            </div>
+                            <div class="mt-auto d-flex justify-content-between align-items-center pt-2 border-top">
+                                <span class="small text-danger fw-semibold">
+                                    Cierra: <span th:text="${conv.fechaCierre}">2026</span>
+                                </span>
+                                <a th:href="@{/postulaciones(convocatoriaId=${conv.id})}" class="btn btn-sm btn-uai-primary">
+                                    Postular
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Proximas Fechas Limite -->
+            <div class="col-lg-4">
+                <h2 class="h4 fw-bold text-uai-blue mb-3">Proximas Fechas Limite</h2>
+                <div class="uai-card p-3">
+                    <div class="list-group list-group-flush">
+                        <div class="list-group-item px-0" th:each="f : ${fechasProximas}">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div>
+                                    <div class="fw-semibold small text-uai-blue" th:text="${f.titulo}">Convocatoria</div>
+                                    <div class="small text-muted" th:text="${f.convenio.pais + ' · ' + f.periodoSemestral}">Pais</div>
+                                </div>
+                                <span class="badge bg-warning text-dark flex-shrink-0" th:text="${f.fechaCierre}">Fecha</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-3 text-center">
+                        <a th:href="@{/convocatorias}" class="btn btn-sm btn-outline-uai w-100">Ver calendario completo</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== FAQ Y CONTACTO OFICIAL ==================== -->
+    <section class="row g-4">
+        <div class="col-lg-7">
+            <h2 class="h4 fw-bold text-uai-blue mb-3">Preguntas Frecuentes (FAQ)</h2>
+            <div class="accordion uai-card overflow-hidden" id="uaiFaq">
+                <div class="accordion-item border-0 border-bottom">
+                    <h3 class="accordion-header">
+                        <button class="accordion-button fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
+                            Debo pagar la pension de la universidad extranjera?
+                        </button>
+                    </h3>
+                    <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#uaiFaq">
+                        <div class="accordion-body small text-muted">
+                            No. Gracias a los convenios UAI continuas pagando tu pension mensual regular en la Universidad Autonoma de Ica
+                            y quedas exonerado de la pension en la universidad de destino. Solo cubres pasajes, alojamiento, alimentacion,
+                            transporte, seguro medico y visa (en modalidad presencial).
+                        </div>
+                    </div>
+                </div>
+                <div class="accordion-item border-0 border-bottom">
+                    <h3 class="accordion-header">
+                        <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
+                            Cuales son los requisitos minimos para postular?
+                        </button>
+                    </h3>
+                    <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#uaiFaq">
+                        <div class="accordion-body small text-muted">
+                            Para Pregrado debes cursar entre el <strong>6.o y 10.o ciclo</strong> en las sedes Chincha, Ica o Huacho,
+                            cumplir el promedio ponderado e idioma requeridos por la convocatoria y alcanzar al menos
+                            <strong>70% de homologacion</strong> de asignaturas para no perder el ciclo.
+                        </div>
+                    </div>
+                </div>
+                <div class="accordion-item border-0">
+                    <h3 class="accordion-header">
+                        <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
+                            Que pasa si no cuento con presupuesto para viajar?
+                        </button>
+                    </h3>
+                    <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#uaiFaq">
+                        <div class="accordion-body small text-muted">
+                            Puedes postular a nuestros programas <strong>COIL (Collaborative Online International Learning)</strong>,
+                            100% virtuales, con costo de viaje USD 0.00 y certificacion internacional con universidades aliadas.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <h2 class="h4 fw-bold text-uai-blue mb-3">Contacto Oficial Vinculacion UAI</h2>
+            <div class="uai-card p-4">
+                <p class="small text-muted mb-3">
+                    Direccion de Vinculacion Universidad-Empresa y Bolsa de Trabajo &mdash; Orientacion personalizada para las tres sedes.
+                </p>
+                <ul class="list-unstyled small mb-3">
+                    <li class="mb-2">
+                        <i class="bi bi-envelope-fill text-uai-gold me-2"></i>
+                        <strong>Correo:</strong>
+                        <span th:text="${resumen != null ? resumen.correoContacto() : 'vinculacion@autonomadeica.edu.pe'}">vinculacion@autonomadeica.edu.pe</span>
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-telephone-fill text-uai-gold me-2"></i>
+                        <strong>Telefono:</strong>
+                        <span th:text="${resumen != null ? resumen.telefonoContacto() : '+51 (056) 261-234'}">+51 (056) 261-234</span>
+                    </li>
+                    <li class="mb-0">
+                        <i class="bi bi-geo-alt-fill text-uai-gold me-2"></i>
+                        <strong>Sedes:</strong> Chincha (Campus Principal), Ica y Huacho
+                    </li>
+                </ul>
+                <div class="p-3 rounded-3 bg-uai-gold-soft small">
+                    <i class="bi bi-chat-dots-fill text-uai-blue me-1"></i>
+                    Necesitas una respuesta rapida? Abre el <strong>Asistente Virtual UAI Global</strong> en la esquina inferior derecha.
+                </div>
+            </div>
+        </div>
+    </section>
 </main>
 
-<footer class="bg-dark text-white py-4 mt-5">
-    <div class="container d-flex flex-column flex-md-row justify-content-between small">
-        <span>UAI Global &copy; 2026 — Universidad Autonoma de Ica</span>
-        <span th:if="${resumen != null}" th:text="${resumen.correoContacto() + ' | ' + resumen.telefonoContacto()}"></span>
-    </div>
-</footer>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<th:block th:replace="~{fragments/layout :: footer}"></th:block>
 </body>
 </html>

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Mi Perfil Academico')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar('perfil')}"></nav>
+
+<section class="uai-page-header">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <h1 class="h3 fw-bold mb-1"><i class="bi bi-person-vcard me-2 text-uai-gold"></i>Mi Perfil Academico (M02)</h1>
+            <p class="small text-white-50 mb-0">Manten actualizados tu sede, ciclo, promedio e idioma para el motor de elegibilidad y postulaciones.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a th:href="@{/elegibilidad}" class="btn btn-uai-gold btn-sm"><i class="bi bi-check2-circle me-1"></i>Evaluar Elegibilidad</a>
+            <a th:href="@{/postulaciones}" class="btn btn-outline-light btn-sm"><i class="bi bi-send-check me-1"></i>Mis Postulaciones</a>
+        </div>
+    </div>
+</section>
+
+<div th:replace="~{fragments/layout :: alertas}"></div>
+
+<main class="container py-4" th:if="${usuario != null}">
+    <div class="row g-4">
+        <!-- Resumen del Perfil -->
+        <div class="col-lg-4">
+            <div class="uai-card p-4 text-center">
+                <div class="uai-brand-badge mx-auto mb-3" style="width:64px;height:64px;font-size:1.4rem;"
+                     th:text="${#strings.substring(usuario.nombres,0,1) + #strings.substring(usuario.apellidos,0,1)}">UA</div>
+                <h2 class="h5 fw-bold text-uai-blue mb-1" th:text="${usuario.nombreCompleto}">Estudiante</h2>
+                <p class="small text-muted mb-2" th:text="${usuario.email}">email@uai.edu.pe</p>
+                <div class="d-flex justify-content-center gap-1 mb-3">
+                    <span class="badge bg-uai-blue" th:text="${usuario.rol}">ESTUDIANTE</span>
+                    <span class="badge bg-warning text-dark" th:text="'Sede ' + ${usuario.sede}">Sede CHINCHA</span>
+                </div>
+                <ul class="list-group list-group-flush text-start small">
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">Codigo</span>
+                        <strong th:text="${usuario.codigoEstudiante != null ? usuario.codigoEstudiante : 'N/A'}">UAI</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">Ciclo Actual</span>
+                        <strong th:text="${usuario.cicloActual != null ? usuario.cicloActual + '.o ciclo' : 'No aplica'}">7.o</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">Promedio Ponderado</span>
+                        <strong th:text="${usuario.promedioPonderado != null ? usuario.promedioPonderado : 'N/A'}">15.80</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">Creditos Aprobados</span>
+                        <strong th:text="${usuario.creditosAprobados != null ? usuario.creditosAprobados : 'N/A'}">132</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">Nivel de Ingles</span>
+                        <strong th:text="${usuario.nivelIngles}">B1</strong>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Edicion del Perfil -->
+        <div class="col-lg-8">
+            <div class="uai-card p-4">
+                <h2 class="h5 fw-bold text-uai-blue mb-3">Actualizar Datos Academicos y de Contacto</h2>
+                <form th:action="@{/perfil}" method="post">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Nombres</label>
+                            <input type="text" name="nombres" class="form-control" th:value="${usuario.nombres}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Apellidos</label>
+                            <input type="text" name="apellidos" class="form-control" th:value="${usuario.apellidos}" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Sede (Chincha / Ica / Huacho)</label>
+                            <select name="sede" class="form-select" required>
+                                <option th:each="s : ${sedes}" th:value="${s}" th:text="${s}"
+                                        th:selected="${s == usuario.sede}">CHINCHA</option>
+                            </select>
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label small fw-semibold">Facultad</label>
+                            <input type="text" name="facultad" class="form-control" th:value="${usuario.facultad}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Carrera Profesional</label>
+                            <input type="text" name="carrera" class="form-control" th:value="${usuario.carrera}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Telefono</label>
+                            <input type="text" name="telefono" class="form-control" th:value="${usuario.telefono}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold">Ciclo Actual</label>
+                            <input type="number" name="cicloActual" class="form-control" min="1" max="10" th:value="${usuario.cicloActual}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold">Promedio</label>
+                            <input type="number" step="0.01" name="promedioPonderado" class="form-control" min="0" max="20" th:value="${usuario.promedioPonderado}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold">Creditos</label>
+                            <input type="number" name="creditosAprobados" class="form-control" min="0" th:value="${usuario.creditosAprobados}">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold">Nivel Ingles</label>
+                            <select name="nivelIngles" class="form-select">
+                                <option th:each="n : ${nivelesIngles}" th:value="${n}" th:text="${n}"
+                                        th:selected="${n == usuario.nivelIngles}">B1</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mt-4 d-flex justify-content-end">
+                        <button type="submit" class="btn btn-uai-primary px-4">
+                            <i class="bi bi-save me-1"></i>Guardar Cambios
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</main>
+
+<th:block th:replace="~{fragments/layout :: footer}"></th:block>
+</body>
+</html>
