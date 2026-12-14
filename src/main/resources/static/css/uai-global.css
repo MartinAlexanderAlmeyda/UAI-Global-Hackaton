@@ -21,9 +21,15 @@ body {
     background-color: var(--uai-bg);
     color: var(--uai-text);
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
     min-height: 100vh;
     display: flex;
     flex-direction: column;
+}
+
+h1, h2, h3, h4, .h1, .h2, .h3, .h4 {
+    letter-spacing: -0.015em;
 }
 
 main {
@@ -101,6 +107,7 @@ main {
     border-color: var(--uai-blue);
     color: #FFFFFF;
     font-weight: 600;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.16s ease, box-shadow 0.2s ease;
 }
 
 .btn-uai-primary:hover,
@@ -108,6 +115,12 @@ main {
     background-color: var(--uai-blue-light);
     border-color: var(--uai-blue-light);
     color: #FFFFFF;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(13, 44, 84, 0.18);
+}
+
+.btn-uai-primary:active {
+    transform: translateY(0);
 }
 
 .btn-uai-gold {
@@ -115,6 +128,7 @@ main {
     border-color: var(--uai-gold);
     color: var(--uai-blue-dark);
     font-weight: 700;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.16s ease, box-shadow 0.2s ease;
 }
 
 .btn-uai-gold:hover,
@@ -122,17 +136,36 @@ main {
     background-color: var(--uai-gold-dark);
     border-color: var(--uai-gold-dark);
     color: #FFFFFF;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(181, 146, 36, 0.28);
+}
+
+.btn-uai-gold:active {
+    transform: translateY(0);
 }
 
 .btn-outline-uai {
     border-color: var(--uai-blue);
     color: var(--uai-blue);
     font-weight: 600;
+    transition: background-color 0.2s ease, color 0.2s ease, transform 0.16s ease, box-shadow 0.2s ease;
 }
 
 .btn-outline-uai:hover {
     background-color: var(--uai-blue);
     color: #FFFFFF;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(13, 44, 84, 0.14);
+}
+
+.uai-hero .btn {
+    border-radius: 10px;
+    transition: transform 0.18s ease, box-shadow 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.uai-hero .btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px rgba(8, 29, 58, 0.28);
 }
 
 /* ==================== HERO Y CABECERAS ==================== */
@@ -175,13 +208,14 @@ main {
     background: var(--uai-surface);
     border: 1px solid var(--uai-border);
     border-radius: 14px;
-    box-shadow: 0 4px 16px rgba(13, 44, 84, 0.05);
-    transition: transform 0.18s ease, box-shadow 0.18s ease;
+    box-shadow: 0 4px 18px rgba(13, 44, 84, 0.05);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
 .uai-card-hover:hover {
     transform: translateY(-3px);
-    box-shadow: 0 10px 26px rgba(13, 44, 84, 0.1);
+    border-color: rgba(13, 44, 84, 0.18);
+    box-shadow: 0 12px 28px rgba(13, 44, 84, 0.1);
 }
 
 .uai-kpi-card {
@@ -189,11 +223,175 @@ main {
     border: 1px solid var(--uai-border);
     border-top: 4px solid var(--uai-blue);
     border-radius: 14px;
-    box-shadow: 0 4px 14px rgba(13, 44, 84, 0.06);
+    box-shadow: 0 6px 18px rgba(8, 29, 58, 0.14);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.uai-kpi-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(8, 29, 58, 0.2);
 }
 
 .uai-kpi-card.gold-accent {
     border-top-color: var(--uai-gold);
+}
+
+/* ==================== GALERIA Y CARRUSEL DE UNIVERSIDADES ==================== */
+.uai-hero-logo-wrap {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+.uai-hero-logo {
+    max-height: 52px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: 8px;
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    opacity: 0.95;
+    box-shadow: 0 4px 12px rgba(8, 29, 58, 0.3);
+}
+
+.uai-home-section {
+    margin-bottom: 3.5rem;
+}
+
+.uai-convenio-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    background-color: #F8FAFC;
+    color: var(--uai-text);
+    border: 1px solid var(--uai-border);
+    border-radius: 8px;
+    padding: 0.45rem 0.75rem;
+    font-size: 0.8rem;
+    line-height: 1.3;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.uai-convenio-chip:hover {
+    border-color: rgba(13, 44, 84, 0.28);
+    background-color: #FFFFFF;
+}
+
+.uai-gallery-shell {
+    background: rgba(8, 29, 58, 0.42);
+    border: 1px solid rgba(212, 175, 55, 0.32);
+    border-radius: 16px;
+    padding: 0.85rem;
+    box-shadow: 0 12px 28px rgba(8, 29, 58, 0.28);
+}
+
+.uai-gallery-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.65rem;
+}
+
+.uai-gallery-track {
+    display: flex;
+    gap: 0.75rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    padding-bottom: 0.45rem;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(212, 175, 55, 0.6) rgba(255, 255, 255, 0.08);
+}
+
+.uai-gallery-track::-webkit-scrollbar {
+    height: 6px;
+}
+
+.uai-gallery-track::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+}
+
+.uai-gallery-track::-webkit-scrollbar-thumb {
+    background: rgba(212, 175, 55, 0.65);
+    border-radius: 999px;
+}
+
+.uai-gallery-slide {
+    position: relative;
+    flex: 0 0 240px;
+    aspect-ratio: 16 / 10;
+    scroll-snap-align: start;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background-color: var(--uai-blue-dark);
+}
+
+.uai-gallery-slide img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.35s ease;
+}
+
+.uai-gallery-slide:hover img {
+    transform: scale(1.05);
+}
+
+.uai-gallery-caption {
+    position: absolute;
+    inset: auto 0 0 0;
+    padding: 1.75rem 0.75rem 0.6rem;
+    background: linear-gradient(180deg, rgba(8, 29, 58, 0) 0%, rgba(8, 29, 58, 0.85) 62%, rgba(8, 29, 58, 0.96) 100%);
+    color: #FFFFFF;
+}
+
+.uai-gallery-country {
+    display: inline-block;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--uai-gold);
+    margin-bottom: 0.1rem;
+}
+
+.uai-gallery-name {
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.25;
+    color: #FFFFFF;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.uai-card-photo {
+    position: relative;
+    width: 100%;
+    height: 170px;
+    border-radius: 10px;
+    overflow: hidden;
+    background-color: var(--uai-blue-dark);
+    border: 1px solid var(--uai-border);
+}
+
+.uai-card-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.35s ease;
+}
+
+.uai-card-hover:hover .uai-card-photo img {
+    transform: scale(1.04);
 }
 
 /* ==================== BADGES DE ESTADO Y MODALIDAD ==================== */
@@ -396,6 +594,9 @@ main {
 }
 
 @media (max-width: 576px) {
+    .uai-gallery-slide {
+        flex: 0 0 215px;
+    }
     .uai-chat-panel {
         right: 12px;
         bottom: 84px;
@@ -406,5 +607,14 @@ main {
         bottom: 14px;
         width: 54px;
         height: 54px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
     }
 }

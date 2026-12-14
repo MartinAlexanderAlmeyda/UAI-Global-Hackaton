@@ -39,9 +39,48 @@
                 </div>
             </div>
 
-            <!-- Cifras de Impacto en Vivo desde BD -->
-            <div class="col-lg-5" th:if="${resumen != null}">
-                <div class="row g-3">
+            <!-- Galeria de Universidades + Cifras de Impacto en Vivo desde BD -->
+            <div class="col-lg-5">
+                <div class="uai-gallery-shell mb-3" th:if="${conveniosInternacionales != null or conveniosNacionales != null}">
+                    <div class="uai-gallery-header">
+                        <span class="small fw-semibold text-white">
+                            <i class="bi bi-images text-uai-gold me-1"></i>Universidades Socias en Convenio
+                        </span>
+                        <span class="badge uai-gold-pill">Desliza &rarr;</span>
+                    </div>
+                    <div class="uai-gallery-track" aria-label="Galeria de universidades con convenio">
+                        <div class="uai-gallery-slide" th:each="conv : ${conveniosInternacionales}">
+                            <th:block th:switch="${conv.codigo}">
+                                <img th:case="'CONV-INT-CHL-01'" th:src="@{/images/universidades/Universidad_Bernardo_OHiggins_(UBO)_372f526b.jpg}" th:alt="${conv.universidadSocia}" loading="lazy">
+                                <img th:case="'CONV-INT-MEX-01'" th:src="@{/images/universidades/Universidad_Autonoma_de_Guadalajara_(UAG)_87888c71.jpg}" th:alt="${conv.universidadSocia}" loading="lazy">
+                                <img th:case="'CONV-INT-COL-01'" th:src="@{/images/universidades/Universidad_Cooperativa_de_Colombia_(UCC)_00d704db.jpg}" th:alt="${conv.universidadSocia}" loading="lazy">
+                                <img th:case="'CONV-INT-ECU-01'" th:src="@{/images/universidades/Universidad_Tecnica_Particular_de_Loja_bb17635b.jpg}" th:alt="${conv.universidadSocia}" loading="lazy">
+                                <img th:case="'CONV-INT-SLV-01'" th:src="@{/images/universidades/Universidad Tecnológica de El Salvador.jpg}" th:alt="${conv.universidadSocia}" loading="lazy">
+                                <img th:case="'CONV-INT-PRY-01'" th:src="@{/images/universidades/Universidad Autonoma de Asuncion (UAA).jpg}" th:alt="${conv.universidadSocia}" loading="lazy">
+                                <img th:case="'CONV-INT-BRA-01'" th:src="@{/images/universidades/Universidade Estadual Paulista (UNESP).jpg}" th:alt="${conv.universidadSocia}" loading="lazy">
+                                <img th:case="'CONV-INT-ESP-01'" th:src="@{/images/universidades/Universidad de Salamanca - Alianza Iberica (Proximamente).jpg}" th:alt="${conv.universidadSocia}" loading="lazy">
+                            </th:block>
+                            <div class="uai-gallery-caption">
+                                <span class="uai-gallery-country" th:text="${conv.pais}">Pais</span>
+                                <div class="uai-gallery-name" th:text="${conv.universidadSocia}">Universidad</div>
+                            </div>
+                        </div>
+                        <div class="uai-gallery-slide" th:each="conv : ${conveniosNacionales}">
+                            <th:block th:switch="${conv.codigo}">
+                                <img th:case="'CONV-NAC-PER-01'" th:src="@{/images/universidades/Universidad Nacional San Luis Gonzaga (UNSLG).jpg}" th:alt="${conv.universidadSocia}" loading="lazy">
+                                <img th:case="'CONV-NAC-PER-02'" th:src="@{/images/universidades/Universidad de Ciencias y Humanidades (UCH).jpg}" th:alt="${conv.universidadSocia}" loading="lazy">
+                                <img th:case="'CONV-NAC-PER-03'" th:src="@{/images/universidades/Universidad Tecnologica de los Andes (UTEA).jpg}" th:alt="${conv.universidadSocia}" loading="lazy">
+                                <img th:case="'CONV-NAC-PER-04'" th:src="@{/images/universidades/Red de Universidades del Norte del Peru.jpg}" th:alt="${conv.universidadSocia}" loading="lazy">
+                            </th:block>
+                            <div class="uai-gallery-caption">
+                                <span class="uai-gallery-country" th:text="${conv.ciudad + ' · ' + conv.pais}">Peru</span>
+                                <div class="uai-gallery-name" th:text="${conv.universidadSocia}">Universidad</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-3" th:if="${resumen != null}">
                     <div class="col-6">
                         <div class="uai-kpi-card gold-accent p-3 text-center text-dark">
                             <div class="display-6 fw-bold text-uai-blue" th:text="${resumen.totalConveniosActivos()}">0</div>
@@ -112,28 +151,29 @@
     </section>
 
     <!-- ==================== RESUMEN CONVENIOS NACIONALES E INTERNACIONALES ==================== -->
-    <section class="mb-5">
-        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <section class="uai-home-section">
+        <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 pb-2 border-bottom gap-2">
             <div>
-                <h2 class="h4 fw-bold text-uai-blue mb-0">Red de Convenios Activos</h2>
+                <h2 class="h4 fw-bold text-uai-blue mb-1">Red de Convenios Activos</h2>
                 <p class="small text-muted mb-0">Universidades socias en Peru y Latinoamerica / Europa</p>
             </div>
             <a th:href="@{/convenios}" class="btn btn-outline-uai btn-sm">
                 Ver catalogo completo <i class="bi bi-arrow-right ms-1"></i>
             </a>
         </div>
-        <div class="row g-3">
+        <div class="row g-4">
             <div class="col-lg-6">
                 <div class="uai-card p-4 h-100">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
                         <h3 class="h6 fw-bold text-uai-blue mb-0">
                             <i class="bi bi-globe-americas me-2 text-uai-gold"></i>Convenios Internacionales
                         </h3>
                         <span class="badge bg-uai-blue" th:text="${#lists.size(conveniosInternacionales)} + ' activos'">0 activos</span>
                     </div>
                     <div class="d-flex flex-wrap gap-2">
-                        <span th:each="conv : ${conveniosInternacionales}" class="badge bg-light text-dark border py-2 px-3">
-                            <strong th:text="${conv.pais}">Pais</strong> &middot;
+                        <span th:each="conv : ${conveniosInternacionales}" class="uai-convenio-chip">
+                            <strong class="text-uai-blue" th:text="${conv.pais}">Pais</strong>
+                            <span class="text-muted">&middot;</span>
                             <span th:text="${conv.universidadSocia}">Universidad</span>
                         </span>
                     </div>
@@ -141,15 +181,16 @@
             </div>
             <div class="col-lg-6">
                 <div class="uai-card p-4 h-100">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
                         <h3 class="h6 fw-bold text-uai-blue mb-0">
                             <i class="bi bi-geo-alt-fill me-2 text-uai-gold"></i>Convenios Nacionales (Peru)
                         </h3>
                         <span class="badge bg-success" th:text="${#lists.size(conveniosNacionales)} + ' activos'">0 activos</span>
                     </div>
                     <div class="d-flex flex-wrap gap-2">
-                        <span th:each="conv : ${conveniosNacionales}" class="badge bg-light text-dark border py-2 px-3">
-                            <strong th:text="${conv.ciudad}">Ciudad</strong> &middot;
+                        <span th:each="conv : ${conveniosNacionales}" class="uai-convenio-chip">
+                            <strong class="text-success" th:text="${conv.ciudad}">Ciudad</strong>
+                            <span class="text-muted">&middot;</span>
                             <span th:text="${conv.universidadSocia}">Universidad</span>
                         </span>
                     </div>
@@ -159,17 +200,20 @@
     </section>
 
     <!-- ==================== CONVOCATORIAS DESTACADAS + PROXIMAS FECHAS ==================== -->
-    <section class="mb-5">
-        <div class="row g-4">
+    <section class="uai-home-section">
+        <div class="row g-4 align-items-start">
             <div class="col-lg-8">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h2 class="h4 fw-bold text-uai-blue mb-0">Convocatorias Destacadas (Marzo y Junio)</h2>
+                <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 pb-2 border-bottom gap-2">
+                    <div>
+                        <h2 class="h4 fw-bold text-uai-blue mb-1">Convocatorias Destacadas (Marzo y Junio)</h2>
+                        <p class="small text-muted mb-0">Oportunidades vigentes con vacantes disponibles</p>
+                    </div>
                     <a th:href="@{/convocatorias}" class="btn btn-sm btn-outline-uai">Explorar todas</a>
                 </div>
-                <div class="row g-3">
+                <div class="row g-4">
                     <div class="col-md-6" th:each="conv : ${destacadas}">
-                        <div class="uai-card uai-card-hover p-3 h-100 d-flex flex-column">
-                            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-1">
+                        <div class="uai-card uai-card-hover p-4 h-100 d-flex flex-column">
+                            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-1">
                                 <span class="badge"
                                       th:classappend="${conv.modalidad.name() == 'COIL' ? 'badge-coil' : (conv.modalidad.name() == 'DOBLE_TITULACION' ? 'badge-doble' : (conv.modalidad.name() == 'POSGRADO' ? 'badge-posgrado' : 'badge-presencial'))}"
                                       th:text="${conv.modalidad}">MODALIDAD</span>
@@ -177,21 +221,21 @@
                                       th:classappend="${conv.estado.name() == 'PROXIMA_A_VENCER' ? 'bg-warning text-dark' : (conv.estado.name() == 'ABIERTA' ? 'bg-success' : 'bg-secondary')}"
                                       th:text="${conv.estado}">ABIERTA</span>
                             </div>
-                            <h3 class="h6 fw-bold text-uai-blue mb-1" th:text="${conv.titulo}">Titulo</h3>
-                            <p class="small text-muted mb-2">
-                                <i class="bi bi-building me-1"></i>
+                            <h3 class="h6 fw-bold text-uai-blue mb-2" th:text="${conv.titulo}">Titulo</h3>
+                            <p class="small text-muted mb-3">
+                                <i class="bi bi-building me-1 text-uai-gold"></i>
                                 <span th:text="${conv.convenio.universidadSocia + ' (' + conv.convenio.pais + ')'}">Universidad</span>
                             </p>
-                            <div class="small text-muted mb-3">
+                            <div class="small text-muted mb-3 d-flex flex-column gap-1">
                                 <div><i class="bi bi-calendar-event me-1"></i>Periodo: <strong th:text="${conv.periodoSemestral + ' ' + conv.anio}">MARZO 2026</strong></div>
                                 <div><i class="bi bi-mortarboard me-1"></i>Ciclo &ge; <strong th:text="${conv.cicloMinimo}">6</strong>.o &middot; Homol. &ge; <strong th:text="${conv.porcentajeHomologacionMinimo}">70</strong>%</div>
                                 <div><i class="bi bi-people me-1"></i>Vacantes disponibles: <strong th:text="${conv.vacantesDisponibles}">5</strong></div>
                             </div>
-                            <div class="mt-auto d-flex justify-content-between align-items-center pt-2 border-top">
+                            <div class="mt-auto d-flex justify-content-between align-items-center pt-3 border-top">
                                 <span class="small text-danger fw-semibold">
                                     Cierra: <span th:text="${conv.fechaCierre}">2026</span>
                                 </span>
-                                <a th:href="@{/postulaciones(convocatoriaId=${conv.id})}" class="btn btn-sm btn-uai-primary">
+                                <a th:href="@{/postulaciones(convocatoriaId=${conv.id})}" class="btn btn-sm btn-uai-primary px-3">
                                     Postular
                                 </a>
                             </div>
@@ -202,20 +246,23 @@
 
             <!-- Proximas Fechas Limite -->
             <div class="col-lg-4">
-                <h2 class="h4 fw-bold text-uai-blue mb-3">Proximas Fechas Limite</h2>
-                <div class="uai-card p-3">
+                <div class="mb-4 pb-2 border-bottom">
+                    <h2 class="h4 fw-bold text-uai-blue mb-1">Proximas Fechas Limite</h2>
+                    <p class="small text-muted mb-0">Cierres mas cercanos del periodo</p>
+                </div>
+                <div class="uai-card p-4">
                     <div class="list-group list-group-flush">
-                        <div class="list-group-item px-0" th:each="f : ${fechasProximas}">
+                        <div class="list-group-item px-0 py-3" th:each="f : ${fechasProximas}">
                             <div class="d-flex justify-content-between align-items-start gap-2">
                                 <div>
-                                    <div class="fw-semibold small text-uai-blue" th:text="${f.titulo}">Convocatoria</div>
+                                    <div class="fw-semibold small text-uai-blue mb-1" th:text="${f.titulo}">Convocatoria</div>
                                     <div class="small text-muted" th:text="${f.convenio.pais + ' · ' + f.periodoSemestral}">Pais</div>
                                 </div>
                                 <span class="badge bg-warning text-dark flex-shrink-0" th:text="${f.fechaCierre}">Fecha</span>
                             </div>
                         </div>
                     </div>
-                    <div class="mt-3 text-center">
+                    <div class="mt-3 pt-2 text-center">
                         <a th:href="@{/convocatorias}" class="btn btn-sm btn-outline-uai w-100">Ver calendario completo</a>
                     </div>
                 </div>

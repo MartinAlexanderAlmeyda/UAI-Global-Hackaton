@@ -89,6 +89,22 @@
     <div class="row g-3" th:if="${!#lists.isEmpty(convenios)}">
         <div class="col-md-6 col-lg-4" th:each="c : ${convenios}">
             <div class="uai-card uai-card-hover p-4 h-100 d-flex flex-column">
+                <div class="uai-card-photo mb-3">
+                    <th:block th:switch="${c.codigo}">
+                        <img th:case="'CONV-INT-CHL-01'" th:src="@{/images/universidades/Universidad_Bernardo_OHiggins_(UBO)_372f526b.jpg}" th:alt="${c.universidadSocia}" loading="lazy">
+                        <img th:case="'CONV-INT-MEX-01'" th:src="@{/images/universidades/Universidad_Autonoma_de_Guadalajara_(UAG)_87888c71.jpg}" th:alt="${c.universidadSocia}" loading="lazy">
+                        <img th:case="'CONV-INT-COL-01'" th:src="@{/images/universidades/Universidad_Cooperativa_de_Colombia_(UCC)_00d704db.jpg}" th:alt="${c.universidadSocia}" loading="lazy">
+                        <img th:case="'CONV-INT-ECU-01'" th:src="@{/images/universidades/Universidad_Tecnica_Particular_de_Loja_bb17635b.jpg}" th:alt="${c.universidadSocia}" loading="lazy">
+                        <img th:case="'CONV-INT-SLV-01'" th:src="@{/images/universidades/Universidad Tecnológica de El Salvador.jpg}" th:alt="${c.universidadSocia}" loading="lazy">
+                        <img th:case="'CONV-INT-PRY-01'" th:src="@{/images/universidades/Universidad Autonoma de Asuncion (UAA).jpg}" th:alt="${c.universidadSocia}" loading="lazy">
+                        <img th:case="'CONV-INT-BRA-01'" th:src="@{/images/universidades/Universidade Estadual Paulista (UNESP).jpg}" th:alt="${c.universidadSocia}" loading="lazy">
+                        <img th:case="'CONV-INT-ESP-01'" th:src="@{/images/universidades/Universidad de Salamanca - Alianza Iberica (Proximamente).jpg}" th:alt="${c.universidadSocia}" loading="lazy">
+                        <img th:case="'CONV-NAC-PER-01'" th:src="@{/images/universidades/Universidad Nacional San Luis Gonzaga (UNSLG).jpg}" th:alt="${c.universidadSocia}" loading="lazy">
+                        <img th:case="'CONV-NAC-PER-02'" th:src="@{/images/universidades/Universidad de Ciencias y Humanidades (UCH).jpg}" th:alt="${c.universidadSocia}" loading="lazy">
+                        <img th:case="'CONV-NAC-PER-03'" th:src="@{/images/universidades/Universidad Tecnologica de los Andes (UTEA).jpg}" th:alt="${c.universidadSocia}" loading="lazy">
+                        <img th:case="'CONV-NAC-PER-04'" th:src="@{/images/universidades/Red de Universidades del Norte del Peru.jpg}" th:alt="${c.universidadSocia}" loading="lazy">
+                    </th:block>
+                </div>
                 <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
                     <span class="badge"
                           th:classappend="${c.estado.name() == 'ACTIVO' ? 'bg-success' : (c.estado.name() == 'INACTIVO' ? 'bg-warning text-dark' : 'bg-secondary')}"
