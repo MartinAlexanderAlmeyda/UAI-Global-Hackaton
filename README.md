@@ -3,6 +3,7 @@
 > **1.er Hackathon de Sistemas UAI 2026 — Categoría CODE JUNIOR**  
 > **Institución:** Dirección de Vinculación Universidad-Empresa y Bolsa de Trabajo — Universidad Autónoma de Ica (UAI)  
 > **Sedes atendidas:** Chincha (Campus Principal), Ica y Huacho  
+> **Demo en Producción (Render + Supabase):** [https://uai-global.onrender.com](https://uai-global.onrender.com) · [Health Check (`/api/health`)](https://uai-global.onrender.com/api/health)  
 > **Stack:** Java 21 LTS · Spring Boot 3.4.3 · Thymeleaf + Bootstrap 5 + Chart.js · Spring Security 6 · Spring Data JPA · Flyway · PostgreSQL (Supabase) / H2 · JUnit 5 + Mockito + MockMvc · Docker + Render
 
 ---
@@ -140,7 +141,15 @@ mvnw.cmd clean test
 
 ---
 
-## 6. Configuración en Producción (Supabase PostgreSQL + Render + Docker)
+## 6. Despliegue en Producción (Supabase PostgreSQL + Render + Docker)
+
+La aplicación se encuentra desplegada y operativa en **Render** conectada a **Supabase PostgreSQL**:
+
+- **URL Pública del Portal:** https://uai-global.onrender.com
+- **Acceso / Cuentas Demo:** https://uai-global.onrender.com/login
+- **Monitoreo de Salud (M15):** https://uai-global.onrender.com/api/health
+
+> *Nota del plan gratuito de Render:* Si el servicio estuvo inactivo unos minutos, la primera carga puede tardar ~30–50 segundos mientras despierta el contenedor.
 
 El proyecto utiliza el perfil `prod` (`application-prod.properties`) y el blueprint `render.yaml` + `Dockerfile` multi-stage con usuario no-root. **Ningún secreto o credencial se almacena en Git** (`.env` está bloqueado en `.gitignore`).
 
