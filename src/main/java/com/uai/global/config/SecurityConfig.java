@@ -41,13 +41,18 @@ public class SecurityConfig {
         http
                 .csrf(csrf -> csrf.ignoringRequestMatchers("/api/**", "/h2-console/**"))
                 .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
+                .requestCache(cache -> cache.disable())
+                .sessionManagement(sm -> sm
+                        .sessionFixation(sf -> sf.newSession())
+                )
                 .authorizeHttpRequests(auth -> auth
-                        // Rutas publicas web y estaticas (M01, M03, M04, M06, M07, M11, M14)
+                        // Rutas publicas web, errores y recursos estaticos (evita redirect 999)
                         .requestMatchers(
                                 "/", "/index", "/login", "/registro",
+                                "/error", "/error/**", "/favicon.ico", "/.well-known/**",
                                 "/convenios/**", "/convocatorias/**", "/destinos/**",
                                 "/calculadora/**", "/elegibilidad/**",
-                                "/css/**", "/js/**", "/images/**", "/webjars/**", "/favicon.ico",
+                                "/css/**", "/js/**", "/images/**", "/webjars/**",
                                 "/h2-console/**"
                         ).permitAll()
                         // Endpoints REST publicos y monitoreo basico
@@ -69,12 +74,16 @@ public class SecurityConfig {
                 )
                 .formLogin(form -> form
                         .loginPage("/login")
-                        .defaultSuccessUrl("/", false)
+                        .defaultSuccessUrl("/", true)
+                        .failureUrl("/login?error=true")
                         .permitAll()
                 )
                 .logout(logout -> logout
                         .logoutUrl("/logout")
-                        .logoutSuccessUrl("/?logout=true")
+                        .logoutSuccessUrl("/login?logout=true")
+                        .invalidateHttpSession(true)
+                        .clearAuthentication(true)
+                        .deleteCookies("JSESSIONID")
                         .permitAll()
                 );
 
