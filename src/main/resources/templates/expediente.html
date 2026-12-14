@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{fragments/layout :: head('Expediente Digital')}"></head>
 <body>
 <nav th:replace="~{fragments/layout :: navbar('expediente')}"></nav>
@@ -25,14 +25,12 @@
                     <i class="bi bi-download me-1 text-uai-gold"></i>Formatos Institucionales UAI
                 </h2>
                 <div class="d-grid gap-2">
-                    <a th:href="@{/expediente/formato/carta-motivacion}" class="btn btn-sm btn-outline-uai text-start">
-                        <i class="bi bi-file-earmark-text me-2"></i>Formato Carta de Motivacion
-                    </a>
-                    <a th:href="@{/expediente/formato/plan-homologacion}" class="btn btn-sm btn-outline-uai text-start">
-                        <i class="bi bi-file-earmark-spreadsheet me-2"></i>Formato Plan de Homologacion (&ge; 70%)
-                    </a>
-                    <a th:href="@{/expediente/formato/carta-compromiso}" class="btn btn-sm btn-outline-uai text-start">
-                        <i class="bi bi-file-earmark-check me-2"></i>Formato Carta de Compromiso
+                    <a th:each="fmt : ${formatosOficiales}"
+                       th:href="@{/api/expediente/formatos/{codigo}(codigo=${fmt.codigo()})}"
+                       class="btn btn-sm btn-outline-uai text-start"
+                       th:title="${fmt.descripcion()}">
+                        <i class="bi bi-file-earmark-arrow-down me-2"></i>
+                        <span th:text="${fmt.nombre()}">Formato Oficial UAI</span>
                     </a>
                 </div>
             </div>
@@ -112,7 +110,8 @@
                             <th>Tamano</th>
                             <th>Estado</th>
                             <th>Observacion</th>
-                            <th th:if="${esStaff}">Validar (Staff)</th>
+                            <th>Archivo</th>
+                            <th sec:authorize="hasAnyRole('COORDINADOR','ADMIN')">Validar (Staff)</th>
                         </tr>
                         </thead>
                         <tbody>
@@ -129,7 +128,13 @@
                                       th:text="${d.estado}">PENDIENTE</span>
                             </td>
                             <td class="text-muted" th:text="${d.observacionValidacion != null ? d.observacionValidacion : '-'}">-</td>
-                            <td th:if="${esStaff}">
+                            <td>
+                                <a th:href="@{/api/expediente/{id}/descargar(id=${d.id})}"
+                                   class="btn btn-sm btn-outline-uai text-nowrap" title="Descargar documento">
+                                    <i class="bi bi-download me-1"></i>Descargar
+                                </a>
+                            </td>
+                            <td sec:authorize="hasAnyRole('COORDINADOR','ADMIN')">
                                 <form th:action="@{/expediente/{id}/validar(id=${d.id})}" method="post" class="d-flex gap-1">
                                     <input type="hidden" name="postulacionId" th:value="${postulacionIdSeleccionada}">
                                     <select name="nuevoEstado" class="form-select form-select-sm" style="width:110px;">

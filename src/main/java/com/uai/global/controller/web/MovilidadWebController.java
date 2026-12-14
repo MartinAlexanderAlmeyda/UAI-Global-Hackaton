@@ -2,6 +2,7 @@ package com.uai.global.controller.web;
 
 import com.uai.global.dto.CalculoPresupuestoRequestDTO;
 import com.uai.global.dto.CalculoPresupuestoResponseDTO;
+import com.uai.global.dto.DesglosePresupuestoDTO;
 import com.uai.global.dto.EvaluacionElegibilidadRequestDTO;
 import com.uai.global.dto.EvaluacionElegibilidadResponseDTO;
 import com.uai.global.dto.FiltroConvenioDTO;
@@ -9,6 +10,7 @@ import com.uai.global.dto.FiltroConvocatoriaDTO;
 import com.uai.global.dto.HomologacionRequestDTO;
 import com.uai.global.dto.HomologacionResultadoDTO;
 import com.uai.global.dto.PostulacionRequestDTO;
+import com.uai.global.dto.ResumenTasaAprobacionDTO;
 import com.uai.global.dto.RevisionPostulacionDTO;
 import com.uai.global.model.AlcanceConvenio;
 import com.uai.global.model.Convenio;
@@ -169,7 +171,9 @@ public class MovilidadWebController {
                         d.getPensionUaiMensual(), d.getPensionDestinoMensual()
                 );
                 model.addAttribute("formulario", req);
-                model.addAttribute("resultado", calculadoraService.calcularPresupuesto(req));
+                DesglosePresupuestoDTO desglose = calculadoraService.calcularConDesglosePorcentual(req);
+                model.addAttribute("desglose", desglose);
+                model.addAttribute("resultado", desglose.resumen());
             } catch (IllegalArgumentException ex) {
                 model.addAttribute("mensajeError", ex.getMessage());
             }
@@ -202,7 +206,9 @@ public class MovilidadWebController {
         );
         model.addAttribute("formulario", req);
         try {
-            CalculoPresupuestoResponseDTO res = calculadoraService.calcularPresupuesto(req);
+            DesglosePresupuestoDTO desglose = calculadoraService.calcularConDesglosePorcentual(req);
+            CalculoPresupuestoResponseDTO res = desglose.resumen();
+            model.addAttribute("desglose", desglose);
             model.addAttribute("resultado", res);
             if (guardar) {
                 String email = (auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getName()))
@@ -373,6 +379,7 @@ public class MovilidadWebController {
         model.addAttribute("misPostulaciones", postulacionService.listarPorEstudiante(auth.getName()));
         model.addAttribute("postulacionIdSeleccionada", postulacionId);
         model.addAttribute("estadosDocumento", EstadoDocumento.values());
+        model.addAttribute("formatosOficiales", expedienteService.listarFormatosInstitucionales());
 
         if (esStaff) {
             model.addAttribute("todasPostulaciones", postulacionService.listarTodas());
@@ -550,6 +557,7 @@ public class MovilidadWebController {
     private void cargarModeloHomologacion(Authentication auth, Model model) {
         model.addAttribute("solicitudes", homologacionService.listarPorEstudiante(auth.getName()));
         model.addAttribute("dobleTitulacion", homologacionService.listarProgramasDobleTitulacion());
+        model.addAttribute("programasPosgrado", homologacionService.listarProgramasPosgrado());
         model.addAttribute("conveniosActivos", convenioService.listarActivos());
         model.addAttribute("misPostulaciones", postulacionService.listarPorEstudiante(auth.getName()));
         model.addAttribute("modalidades", Modalidad.values());
@@ -594,6 +602,7 @@ public class MovilidadWebController {
                         Model model) {
         model.addAttribute("estadisticas", estadisticaService.obtenerEstadisticasInstitucionales());
         model.addAttribute("postulaciones", postulacionService.listarTodas());
+        model.addAttribute("solicitudesHomologacion", homologacionService.listarTodas());
         model.addAttribute("convenios", convenioService.listarTodos());
         model.addAttribute("convocatorias", convocatoriaService.listarTodas());
         model.addAttribute("destinos", destinoService.listarDestinosActivos());
@@ -753,6 +762,76 @@ public class MovilidadWebController {
         return "redirect:/admin";
     }
 
+    @PostMapping("/admin/convocatorias/{id}/estado")
+    public String cambiarEstadoConvocatoria(@PathVariable Long id,
+                                            @RequestParam EstadoConvocatoria nuevoEstado,
+                                            Authentication auth,
+                                            RedirectAttributes redirectAttributes) {
+        try {
+            Convocatoria conv = convocatoriaService.obtenerPorId(id);
+            conv.setEstado(nuevoEstado);
+            convocatoriaService.guardarConvocatoria(conv, auth.getName());
+            redirectAttributes.addFlashAttribute("mensajeExito",
+                    "Convocatoria " + conv.getCodigo() + " actualizada a estado " + nuevoEstado + ".");
+        } catch (IllegalArgumentException ex) {
+            redirectAttributes.addFlashAttribute("mensajeError", ex.getMessage());
+        }
+        return "redirect:/admin";
+    }
+
+    @PostMapping("/admin/destinos/guardar")
+    public String guardarDestino(@RequestParam Long convenioId,
+                                 @RequestParam String nombrePrograma,
+                                 @RequestParam String pais,
+                                 @RequestParam String ciudad,
+                                 @RequestParam Modalidad modalidad,
+                                 @RequestParam(defaultValue = "5") Integer duracionMeses,
+                                 @RequestParam(defaultValue = "Espanol") String idiomaRequerido,
+                                 @RequestParam(defaultValue = "NINGUNO") NivelIngles nivelInglesMinimo,
+                                 @RequestParam(defaultValue = "200.00") BigDecimal pensionUaiMensual,
+                                 @RequestParam(defaultValue = "1500.00") BigDecimal pensionDestinoMensual,
+                                 @RequestParam(defaultValue = "0.00") BigDecimal costoPasajesRef,
+                                 @RequestParam(defaultValue = "0.00") BigDecimal costoAlojamientoMensualRef,
+                                 @RequestParam(defaultValue = "0.00") BigDecimal costoAlimentacionMensualRef,
+                                 @RequestParam(defaultValue = "0.00") BigDecimal costoTransporteMensualRef,
+                                 @RequestParam(defaultValue = "0.00") BigDecimal costoSeguroRef,
+                                 @RequestParam(defaultValue = "0.00") BigDecimal costoVisaRef,
+                                 @RequestParam(defaultValue = "0.00") BigDecimal costoOtrosRef,
+                                 @RequestParam(required = false) String tipoAlojamiento,
+                                 @RequestParam(required = false) String descripcionAcademica,
+                                 Authentication auth,
+                                 RedirectAttributes redirectAttributes) {
+        try {
+            DestinoPrograma d = new DestinoPrograma();
+            d.setConvenio(convenioService.obtenerPorId(convenioId));
+            d.setNombrePrograma(nombrePrograma.trim());
+            d.setPais(pais.trim());
+            d.setCiudad(ciudad.trim());
+            d.setModalidad(modalidad);
+            d.setDuracionMeses(duracionMeses);
+            d.setIdiomaRequerido(idiomaRequerido);
+            d.setNivelInglesMinimo(nivelInglesMinimo);
+            d.setPensionUaiMensual(pensionUaiMensual);
+            d.setPensionDestinoMensual(pensionDestinoMensual);
+            d.setCostoPasajesRef(costoPasajesRef);
+            d.setCostoAlojamientoMensualRef(costoAlojamientoMensualRef);
+            d.setCostoAlimentacionMensualRef(costoAlimentacionMensualRef);
+            d.setCostoTransporteMensualRef(costoTransporteMensualRef);
+            d.setCostoSeguroRef(costoSeguroRef);
+            d.setCostoVisaRef(costoVisaRef);
+            d.setCostoOtrosRef(costoOtrosRef);
+            d.setTipoAlojamiento(tipoAlojamiento);
+            d.setDescripcionAcademica(descripcionAcademica);
+            d.setActivo(Boolean.TRUE);
+            destinoService.guardarDestino(d, auth.getName());
+            redirectAttributes.addFlashAttribute("mensajeExito",
+                    "Destino '" + d.getNombrePrograma() + "' guardado correctamente.");
+        } catch (RuntimeException ex) {
+            redirectAttributes.addFlashAttribute("mensajeError", "No se pudo guardar el destino: " + ex.getMessage());
+        }
+        return "redirect:/admin";
+    }
+
     @PostMapping("/admin/usuarios/{id}/rol")
     public String cambiarRolUsuario(@PathVariable Long id,
                                     @RequestParam Rol nuevoRol,
@@ -762,6 +841,22 @@ public class MovilidadWebController {
             usuarioService.cambiarRol(id, nuevoRol, auth.getName());
             redirectAttributes.addFlashAttribute("mensajeExito", "Rol actualizado correctamente a " + nuevoRol + ".");
         } catch (IllegalArgumentException ex) {
+            redirectAttributes.addFlashAttribute("mensajeError", ex.getMessage());
+        }
+        return "redirect:/admin";
+    }
+
+    @PostMapping("/admin/homologaciones/{id}/revisar")
+    public String revisarHomologacion(@PathVariable Long id,
+                                      @RequestParam EstadoPostulacion nuevoEstado,
+                                      @RequestParam(required = false) String observacion,
+                                      Authentication auth,
+                                      RedirectAttributes redirectAttributes) {
+        try {
+            var sol = homologacionService.revisarSolicitud(id, nuevoEstado, observacion, auth.getName());
+            redirectAttributes.addFlashAttribute("mensajeExito",
+                    "Solicitud de homologacion " + sol.getCodigoSolicitud() + " actualizada a " + sol.getEstado() + ".");
+        } catch (IllegalArgumentException | IllegalStateException ex) {
             redirectAttributes.addFlashAttribute("mensajeError", ex.getMessage());
         }
         return "redirect:/admin";
@@ -778,7 +873,9 @@ public class MovilidadWebController {
     // ==================== M13: ESTADISTICAS E INDICADORES (CHART.JS) ====================
     @GetMapping("/estadisticas")
     public String estadisticas(Model model) {
-        model.addAttribute("estadisticas", estadisticaService.obtenerEstadisticasInstitucionales());
+        ResumenTasaAprobacionDTO resumenTasas = estadisticaService.obtenerEstadisticasConTasas();
+        model.addAttribute("resumenTasas", resumenTasas);
+        model.addAttribute("estadisticas", resumenTasas.estadisticas());
         return "estadisticas";
     }
 

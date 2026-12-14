@@ -48,16 +48,19 @@
                 <div class="small text-muted fw-semibold">Total Postulaciones</div>
                 <div class="display-6 fw-bold text-primary" th:text="${estadisticas.totalPostulaciones()}">0</div>
                 <div class="small text-muted">
-                    <span th:text="${estadisticas.postulacionesEnProceso()}">0</span> en proceso
+                    <span th:text="${resumenTasas != null ? resumenTasas.postulacionesPendientesRevision() : estadisticas.postulacionesEnProceso()}">0</span> en proceso / revision
                 </div>
             </div>
         </div>
         <div class="col-6 col-lg-3">
             <div class="uai-kpi-card gold-accent p-3">
-                <div class="small text-muted fw-semibold">Postulaciones Aprobadas</div>
-                <div class="display-6 fw-bold text-success" th:text="${estadisticas.postulacionesAprobadas()}">0</div>
-                <div class="small text-danger">
-                    <span th:text="${estadisticas.postulacionesRechazadas()}">0</span> rechazadas
+                <div class="small text-muted fw-semibold">Tasa Real de Aprobacion</div>
+                <div class="display-6 fw-bold text-success"
+                     th:text="${resumenTasas != null ? resumenTasas.tasaAprobacionPorcentaje() + '%' : estadisticas.postulacionesAprobadas()}">0%</div>
+                <div class="small text-muted">
+                    <span class="text-success fw-semibold" th:text="${estadisticas.postulacionesAprobadas()} + ' aprob.'">0 aprob.</span>
+                    &middot;
+                    <span class="text-danger" th:text="${estadisticas.postulacionesRechazadas()} + ' rech. (' + (resumenTasas != null ? resumenTasas.tasaRechazoPorcentaje() : 0) + '%)'">0 rech.</span>
                 </div>
             </div>
         </div>
@@ -91,16 +94,20 @@
             </div>
         </div>
 
-        <!-- Grafico 3: Embudo de Postulaciones vs Linea Base <5% -->
+        <!-- Grafico 3: Embudo Real de Postulaciones por Estado -->
         <div class="col-lg-6">
             <div class="uai-card p-4 h-100">
                 <h2 class="h6 fw-bold text-uai-blue mb-1">
-                    <i class="bi bi-funnel-fill text-uai-gold me-1"></i>Embudo de Postulaciones por Estado (Meta vs Linea Base &lt;5%)
+                    <i class="bi bi-funnel-fill text-uai-gold me-1"></i>Embudo Real de Postulaciones por Estado
                 </h2>
-                <p class="small text-muted mb-3">
-                    Seguimiento del flujo real para impulsar la movilidad por encima del 5% historico institucional.
+                <p class="small text-muted mb-2">
+                    Conteo 100% real desde la base de datos por etapa del flujo de postulacion.
                 </p>
-                <div style="position:relative; height:260px;">
+                <div class="alert bg-uai-gold-soft border-warning py-1 px-2 small mb-3">
+                    <i class="bi bi-bookmark-star-fill text-uai-blue me-1"></i>
+                    <strong>Referencia fija documentada:</strong> Linea base historica institucional &lt; 5% de participacion estudiantil UAI.
+                </div>
+                <div style="position:relative; height:225px;">
                     <canvas id="chartEmbudo"></canvas>
                 </div>
             </div>
@@ -141,6 +148,7 @@
     const totalPost = /*[[${estadisticas.totalPostulaciones()}]]*/ 0;
     const aprobadasPost = /*[[${estadisticas.postulacionesAprobadas()}]]*/ 0;
     const enProcesoPost = /*[[${estadisticas.postulacionesEnProceso()}]]*/ 0;
+    const rechazadasPost = /*[[${estadisticas.postulacionesRechazadas()}]]*/ 0;
 
     // 1. Sedes (Chincha, Ica, Huacho)
     const sedesLabels = ['CHINCHA', 'ICA', 'HUACHO'];
@@ -187,17 +195,22 @@
         }
     });
 
-    // 3. Embudo de Postulaciones + Referencia Linea Base (<5%)
-    const embudoLabels = ['Total Postulaciones', 'En Proceso / Revision', 'Aprobadas', 'Meta Linea Base (>5%)'];
-    const embudoValues = [totalPost, enProcesoPost, aprobadasPost, Math.max(5, Math.ceil(totalPost * 1.5))];
+    // 3. Embudo 100% Real de Postulaciones por Estado (cero cifras artificiales)
+    const estadoKeys = Object.keys(estadosRaw);
+    const embudoLabels = estadoKeys.length
+        ? estadoKeys
+        : ['Total', 'En Proceso', 'Aprobadas', 'Rechazadas'];
+    const embudoValues = estadoKeys.length
+        ? Object.values(estadosRaw)
+        : [totalPost, enProcesoPost, aprobadasPost, rechazadasPost];
     new Chart(document.getElementById('chartEmbudo'), {
         type: 'bar',
         data: {
             labels: embudoLabels,
             datasets: [{
-                label: 'Cantidad',
+                label: 'Postulaciones Reales en BD',
                 data: embudoValues,
-                backgroundColor: ['#0D2C54', '#3B82F6', '#16A34A', '#D4AF37'],
+                backgroundColor: ['#0D2C54', '#16A34A', '#3B82F6', '#D4AF37', '#EF4444', '#7C3AED', '#0F766E'],
                 borderRadius: 8
             }]
         },

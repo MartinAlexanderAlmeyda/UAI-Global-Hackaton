@@ -186,6 +186,29 @@
                         </li>
                     </ul>
 
+                    <!-- Desglose Porcentual por Rubro (CalculadoraService.calcularConDesglosePorcentual / POST /api/calculadora/desglose) -->
+                    <div id="desgloseRubrosBox" class="mb-3 p-3 rounded-3 bg-light border small"
+                         th:if="${desglose != null and resultado.costoTotalViaje().compareTo(T(java.math.BigDecimal).ZERO) > 0}">
+                        <div class="fw-bold text-uai-blue mb-2">
+                            <i class="bi bi-pie-chart-fill text-uai-gold me-1"></i>Desglose Porcentual por Rubro (USD y %)
+                        </div>
+                        <div id="desgloseRubrosList" class="d-grid gap-2">
+                            <div th:each="entry : ${desglose.porcentajesPorRubro()}">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span class="text-capitalize" th:text="${entry.key}">rubro</span>
+                                    <span>
+                                        <span class="text-muted me-1"
+                                              th:text="'USD ' + ${#numbers.formatDecimal(desglose.montosPorRubroUsd().get(entry.key), 1, 'COMMA', 2, 'POINT')}">USD 0.00</span>
+                                        <strong class="text-uai-blue" th:text="${entry.value + '%'}">0%</strong>
+                                    </span>
+                                </div>
+                                <div class="progress" style="height: 6px;">
+                                    <div class="progress-bar bg-uai-blue" th:style="'width:' + ${entry.value} + '%'"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <div th:if="${resultado.recomiendaCoil()}" class="alert alert-warning small py-2 mb-3">
                         <i class="bi bi-lightbulb-fill me-1"></i>
                         <strong>Sugerencia UAI:</strong> El costo presencial supera los USD 3,500. Considera los programas
@@ -307,6 +330,68 @@
             document.getElementById('calcPdest').value = opt.dataset.pdest || 1500;
         });
     }
+
+    // Desglose porcentual por rubro consumiendo POST /api/calculadora/desglose (DesglosePresupuestoDTO)
+    (function () {
+        const listEl = document.getElementById('desgloseRubrosList');
+        if (!listEl) return;
+
+        const etiquetas = {
+            pasajes: 'Pasajes ida y vuelta',
+            alojamiento: 'Alojamiento',
+            alimentacion: 'Alimentacion',
+            transporteLocal: 'Transporte local',
+            seguroInternacional: 'Seguro internacional',
+            visa: 'Visa y tramites',
+            otrosGastos: 'Otros gastos'
+        };
+
+        const payload = {
+            destinoProgramaId: document.getElementById('destinoProgramaId')?.value || null,
+            pais: document.getElementById('calcPais')?.value || 'Chile',
+            ciudad: document.getElementById('calcCiudad')?.value || 'Santiago',
+            modalidad: document.getElementById('calcModalidad')?.value || 'PRESENCIAL',
+            meses: parseInt(document.getElementById('calcMeses')?.value || '5', 10),
+            pasajes: parseFloat(document.getElementById('calcPasajes')?.value || '0'),
+            alojamientoMensual: parseFloat(document.getElementById('calcAloj')?.value || '0'),
+            alimentacionMensual: parseFloat(document.getElementById('calcAlim')?.value || '0'),
+            transporteLocalMensual: parseFloat(document.getElementById('calcTrans')?.value || '0'),
+            seguroInternacional: parseFloat(document.getElementById('calcSeguro')?.value || '0'),
+            visa: parseFloat(document.getElementById('calcVisa')?.value || '0'),
+            otrosGastos: parseFloat(document.getElementById('calcOtros')?.value || '0'),
+            pensionUaiMensual: parseFloat(document.getElementById('calcPuai')?.value || '200'),
+            pensionDestinoMensual: parseFloat(document.getElementById('calcPdest')?.value || '1500')
+        };
+
+        fetch('/api/calculadora/desglose', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify(payload)
+        })
+        .then(function (resp) { return resp.ok ? resp.json() : null; })
+        .then(function (data) {
+            if (!data || !data.porcentajesPorRubro) return;
+            const montos = data.montosPorRubroUsd || {};
+            listEl.innerHTML = '';
+            Object.entries(data.porcentajesPorRubro).forEach(function (entry) {
+                const key = entry[0];
+                const pct = Number(entry[1] || 0);
+                const monto = Number(montos[key] || 0);
+                const row = document.createElement('div');
+                row.innerHTML =
+                    '<div class="d-flex justify-content-between mb-1">'
+                    + '<span>' + (etiquetas[key] || key) + '</span>'
+                    + '<span><span class="text-muted me-1">USD ' + monto.toFixed(2) + '</span>'
+                    + '<strong class="text-uai-blue">' + pct.toFixed(2) + '%</strong></span>'
+                    + '</div>'
+                    + '<div class="progress" style="height: 6px;">'
+                    + '<div class="progress-bar bg-uai-blue" style="width:' + Math.min(100, Math.max(0, pct)) + '%"></div>'
+                    + '</div>';
+                listEl.appendChild(row);
+            });
+        })
+        .catch(function () { /* Conserva el desglose renderizado por Thymeleaf */ });
+    })();
 </script>
 
 <th:block th:replace="~{fragments/layout :: footer}"></th:block>
