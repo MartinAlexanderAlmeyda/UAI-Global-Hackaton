@@ -63,6 +63,8 @@ public class SecurityConfig {
                         .requestMatchers("/auditoria/**", "/api/auditoria/**", "/admin/usuarios/**").hasRole("ADMIN")
                         // Panel administrativo y estadisticas institucionales (M12, M13)
                         .requestMatchers("/admin/**", "/api/admin/**", "/estadisticas/**", "/api/estadisticas/**").hasAnyRole("COORDINADOR", "ADMIN")
+                        // Validacion de documentos de expediente solo por COORDINADOR o ADMIN (M09)
+                        .requestMatchers(HttpMethod.POST, "/expediente/*/validar", "/api/expediente/*/validar").hasAnyRole("COORDINADOR", "ADMIN")
                         // Rutas protegidas para usuarios autenticados (M02, M05, M08, M09, M10)
                         .requestMatchers(
                                 "/perfil/**", "/postulaciones/**", "/expediente/**",
