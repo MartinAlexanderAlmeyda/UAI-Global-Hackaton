@@ -7,12 +7,15 @@ import com.uai.global.model.Usuario;
 import com.uai.global.repository.NotificacionRepository;
 import com.uai.global.repository.UsuarioRepository;
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * M05 - Notificaciones y alertas automaticas de movilidad academica.
+ * M05 - Notificaciones y alertas automaticas sin duplicados (fechas limite, documentos y estados).
  */
 @Service
 public class NotificacionService {
@@ -79,23 +82,39 @@ public class NotificacionService {
     }
 
     /**
-     * Complejidad O(e * c) donde e es el total de estudiantes activos y c las convocatorias proximas a vencer.
+     * Complejidad O(e * (c + m)) donde e son estudiantes, c convocatorias por vencer (<= 15 dias)
+     * y m notificaciones existentes del estudiante. Usa HashSet por estudiante para evitar
+     * alertas duplicadas en O(1) amortizado por consulta.
      */
     @Transactional
     public int generarAlertasFechasLimite() {
-        List<Convocatoria> proximas = convocatoriaService.obtenerProximasAVencer(15);
+        List<Convocatoria> proximas = convocatoriaService.obtenerProximasAVencer(
+                ConvocatoriaService.DIAS_UMBRAL_PROXIMA_A_VENCER);
         List<Usuario> estudiantes = usuarioRepository.findByRol(Rol.ESTUDIANTE);
         int generadas = 0;
+
         for (Usuario est : estudiantes) {
+            Set<String> titulosExistentes = notificacionRepository
+                    .findByUsuarioIdOrderByFechaCreacionDesc(est.getId())
+                    .stream()
+                    .map(Notificacion::getTitulo)
+                    .collect(Collectors.toCollection(HashSet::new));
+
             for (Convocatoria conv : proximas) {
-                crearNotificacion(
-                        est,
-                        "Cierre proximo: " + conv.getTitulo(),
-                        "La convocatoria " + conv.getCodigo() + " cierra el " + conv.getFechaCierre() + ".",
-                        "FECHA_LIMITE",
-                        "/convocatorias"
-                );
-                generadas++;
+                String titulo = "Cierre proximo: " + conv.getTitulo();
+                if (!titulosExistentes.contains(titulo)) {
+                    long dias = convocatoriaService.contarDiasRestantes(conv);
+                    crearNotificacion(
+                            est,
+                            titulo,
+                            "La convocatoria " + conv.getCodigo() + " cierra el " + conv.getFechaCierre()
+                                    + (dias >= 0 ? " (faltan " + dias + " dias)." : "."),
+                            "FECHA_LIMITE",
+                            "/convocatorias"
+                    );
+                    titulosExistentes.add(titulo);
+                    generadas++;
+                }
             }
         }
         return generadas;

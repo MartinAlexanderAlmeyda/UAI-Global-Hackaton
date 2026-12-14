@@ -13,7 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * M02 / M12 - Gestion de usuarios, registro, perfiles academicos y roles RBAC.
+ * M02 / M12 - Gestion de usuarios, registro seguro con BCrypt, perfil academico y roles RBAC.
  */
 @Service
 public class UsuarioService {
@@ -31,7 +31,7 @@ public class UsuarioService {
     }
 
     /**
-     * Complejidad O(1): verifica unicidad de correo por indice unico y persiste con BCrypt.
+     * Complejidad O(1): verifica unicidad por indice de correo, encripta clave con BCrypt y audita el alta.
      */
     @Transactional
     public Usuario registrarEstudiante(RegistroUsuarioDTO dto) {
@@ -74,6 +74,9 @@ public class UsuarioService {
                 .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado: " + id));
     }
 
+    /**
+     * Complejidad O(1): actualiza selectivamente los datos academicos del perfil autenticado.
+     */
     @Transactional
     public Usuario actualizarPerfil(String email, Usuario datosActualizados) {
         Usuario existente = usuarioRepository.findByEmailIgnoreCase(email)
@@ -88,7 +91,13 @@ public class UsuarioService {
         if (datosActualizados.getCreditosAprobados() != null) existente.setCreditosAprobados(datosActualizados.getCreditosAprobados());
         if (datosActualizados.getNivelIngles() != null) existente.setNivelIngles(datosActualizados.getNivelIngles());
         if (datosActualizados.getTelefono() != null) existente.setTelefono(datosActualizados.getTelefono());
-        return usuarioRepository.save(existente);
+
+        Usuario guardado = usuarioRepository.save(existente);
+        auditoriaService.registrarEvento(guardado.getEmail(), guardado.getRol().name(),
+                "ACTUALIZAR_PERFIL", "USUARIO", String.valueOf(guardado.getId()),
+                "Perfil academico actualizado (ciclo=" + guardado.getCicloActual() + ", sede=" + guardado.getSede() + ")",
+                "127.0.0.1");
+        return guardado;
     }
 
     @Transactional
