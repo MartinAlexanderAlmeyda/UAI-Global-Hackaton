@@ -46,7 +46,7 @@
       }
     },
     {
-      "name": "M06 - Calcular Presupuesto de Movilidad",
+      "name": "M06 - Calcular Presupuesto de Movilidad (Presencial)",
       "request": {
         "method": "POST",
         "header": [
@@ -58,6 +58,23 @@
         "body": {
           "mode": "raw",
           "raw": "{\n  \"pais\": \"Chile\",\n  \"ciudad\": \"Santiago\",\n  \"modalidad\": \"PRESENCIAL\",\n  \"meses\": 5,\n  \"pasajes\": 450.00,\n  \"alojamientoMensual\": 350.00,\n  \"alimentacionMensual\": 220.00,\n  \"transporteLocalMensual\": 60.00,\n  \"seguroInternacional\": 180.00,\n  \"visa\": 120.00,\n  \"otrosGastos\": 150.00,\n  \"pensionUaiMensual\": 200.00,\n  \"pensionDestinoMensual\": 1500.00\n}"
+        },
+        "url": "{{baseUrl}}/api/calculadora/calcular"
+      }
+    },
+    {
+      "name": "M06 - Calcular Presupuesto COIL (Costo Viaje USD 0)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"pais\": \"Colombia\",\n  \"ciudad\": \"Medellin\",\n  \"modalidad\": \"COIL\",\n  \"meses\": 4,\n  \"pasajes\": 0.00,\n  \"alojamientoMensual\": 0.00,\n  \"alimentacionMensual\": 0.00,\n  \"transporteLocalMensual\": 0.00,\n  \"seguroInternacional\": 0.00,\n  \"visa\": 0.00,\n  \"otrosGastos\": 0.00,\n  \"pensionUaiMensual\": 200.00,\n  \"pensionDestinoMensual\": 1400.00\n}"
         },
         "url": "{{baseUrl}}/api/calculadora/calcular"
       }
@@ -110,6 +127,14 @@
         "method": "GET",
         "header": [],
         "url": "{{baseUrl}}/api/estadisticas"
+      }
+    },
+    {
+      "name": "M13 - Exportar Estadisticas CSV (Requiere COORDINADOR/ADMIN)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/estadisticas/exportar-csv"
       }
     }
   ]
