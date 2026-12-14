@@ -4,6 +4,7 @@
 > **Institución:** Dirección de Vinculación Universidad-Empresa y Bolsa de Trabajo — Universidad Autónoma de Ica (UAI)  
 > **Sedes atendidas:** Chincha (Campus Principal), Ica y Huacho  
 > **Demo en Producción (Render + Supabase):** [https://uai-global.onrender.com](https://uai-global.onrender.com) 
+
 > **Stack:** Java 21 LTS · Spring Boot 3.4.3 · Thymeleaf + Bootstrap 5 + Chart.js · Spring Security 6 · Spring Data JPA · Flyway · PostgreSQL (Supabase) / H2 · JUnit 5 + Mockito + MockMvc · Docker + Render
 
 ---
