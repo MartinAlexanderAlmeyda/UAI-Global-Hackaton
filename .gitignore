@@ -1,0 +1,61 @@
+# =====================================================================
+# UAI GLOBAL - .gitignore Multiplataforma (Windows + macOS + Java/Maven)
+# =====================================================================
+
+# Compilacion Maven / Java
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+*.class
+*.jar
+*.war
+*.ear
+hs_err_pid*
+replay_pid*
+
+# Secretos y configuraciones locales
+.env
+.env.*
+!.env.example
+application-local.properties
+*.pem
+*.key
+
+# Archivos subidos en tiempo de ejecucion local
+uploads/
+
+# Basura macOS (obligatorio para trabajo colaborativo con macOS)
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+__MACOSX/
+.Spotlight-V100
+.Trashes
+
+# Basura Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# IDEs (IntelliJ IDEA, VS Code, NetBeans, Eclipse)
+.idea/
+*.iws
+*.iml
+*.ipr
+out/
+.vscode/
+.settings/
+.classpath
+.project
+.factorypath
+nbactions.xml
+nb-configuration.xml
+
+# Logs y temporales
+*.log
+logs/
+tmp/
+temp/

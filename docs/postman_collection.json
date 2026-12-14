@@ -1,0 +1,116 @@
+{
+  "info": {
+    "name": "UAI Global - API REST Collection (Hackathon UAI 2026)",
+    "_postman_id": "uai-global-2026-collection",
+    "description": "Coleccion base de endpoints REST publicos y protegidos para validacion de UAI Global.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "M15 - Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/health"
+      }
+    },
+    {
+      "name": "M03 - Listar Convenios Activos",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/convenios"
+      }
+    },
+    {
+      "name": "M04 - Listar Convocatorias",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/convocatorias"
+      }
+    },
+    {
+      "name": "M11 - Listar Destinos y Programas",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/destinos"
+      }
+    },
+    {
+      "name": "M06 - Calcular Presupuesto de Movilidad",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"pais\": \"Chile\",\n  \"ciudad\": \"Santiago\",\n  \"modalidad\": \"PRESENCIAL\",\n  \"meses\": 5,\n  \"pasajes\": 450.00,\n  \"alojamientoMensual\": 350.00,\n  \"alimentacionMensual\": 220.00,\n  \"transporteLocalMensual\": 60.00,\n  \"seguroInternacional\": 180.00,\n  \"visa\": 120.00,\n  \"otrosGastos\": 150.00,\n  \"pensionUaiMensual\": 200.00,\n  \"pensionDestinoMensual\": 1500.00\n}"
+        },
+        "url": "{{baseUrl}}/api/calculadora/calcular"
+      }
+    },
+    {
+      "name": "M06 - Comparar Destinos",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/calculadora/comparar?destinoIds=1,2,3"
+      }
+    },
+    {
+      "name": "M07 - Evaluar Elegibilidad y Ranking",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"carrera\": \"Ingenieria de Sistemas\",\n  \"cicloActual\": 7,\n  \"promedioPonderado\": 15.80,\n  \"creditosAprobados\": 132,\n  \"nivelIngles\": \"B1\",\n  \"presupuestoDisponibleUsd\": 3500.00,\n  \"modalidadPreferida\": \"PRESENCIAL\"\n}"
+        },
+        "url": "{{baseUrl}}/api/elegibilidad/evaluar"
+      }
+    },
+    {
+      "name": "M14 - Chatbot Orientacion Academica",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"mensaje\": \"Que convenios internacionales tienen y cuales son los requisitos para postular?\",\n  \"contextoUsuarioEmail\": \"estudiante@uai.edu.pe\"\n}"
+        },
+        "url": "{{baseUrl}}/api/chat"
+      }
+    },
+    {
+      "name": "M13 - Estadisticas Institucionales (Requiere COORDINADOR/ADMIN)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/estadisticas"
+      }
+    }
+  ]
+}

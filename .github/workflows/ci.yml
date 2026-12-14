@@ -1,0 +1,32 @@
+name: UAI Global CI - Build & Tests
+
+on:
+  push:
+    branches: [ main, develop, "feat/**", "fix/**" ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    name: Maven Build & JUnit 5 Tests (Java 21)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21 (Eclipse Temurin)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Grant execute permission to Maven Wrapper
+        run: chmod +x ./mvnw
+
+      - name: Compile and run unit/integration tests
+        run: ./mvnw clean test -B
+
+      - name: Package application JAR (verify production build)
+        run: ./mvnw package -DskipTests -B
