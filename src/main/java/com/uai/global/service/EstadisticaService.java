@@ -1,8 +1,8 @@
 package com.uai.global.service;
 
 import com.uai.global.dto.EstadisticasInstitucionalesDTO;
+import com.uai.global.dto.ResumenTasaAprobacionDTO;
 import com.uai.global.model.AlcanceConvenio;
-import com.uai.global.model.Convenio;
 import com.uai.global.model.EstadoConvenio;
 import com.uai.global.model.EstadoConvocatoria;
 import com.uai.global.model.EstadoPostulacion;
@@ -10,6 +10,8 @@ import com.uai.global.model.Postulacion;
 import com.uai.global.repository.ConvenioRepository;
 import com.uai.global.repository.ConvocatoriaRepository;
 import com.uai.global.repository.PostulacionRepository;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,10 +20,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * M13 - Estadisticas e indicadores institucionales calculados 100% sobre registros reales de BD.
+ * M13 - Estadisticas e indicadores institucionales calculados 100% sobre registros reales de BD
+ * delegando agregaciones GROUP BY a JPQL (ConvenioRepository / PostulacionRepository) + exportacion CSV.
  */
 @Service
 public class EstadisticaService {
+
+    private static final BigDecimal CIEN = new BigDecimal("100.00");
 
     private final ConvenioRepository convenioRepository;
     private final ConvocatoriaRepository convocatoriaRepository;
@@ -36,12 +41,15 @@ public class EstadisticaService {
     }
 
     /**
-     * Complejidad O(c + p + k log k): agrupa en una sola pasada sobre convenios (c) y postulaciones (p)
-     * con Collectors.groupingBy (HashMap O(1) amortizado) y ordena las entradas resultantes.
+     * Complejidad temporal O(k log k + p) y espacial O(k):
+     * - Delega el conteo y GROUP BY de convenios por pais, postulaciones por estado,
+     *   participacion por sede y participacion por carrera directamente al motor SQL/JPQL
+     *   (reduciendo transferencia de entidades completas desde PostgreSQL/H2).
+     * - Ordena los k grupos agregados en LinkedHashMap (O(k log k)) para Chart.js.
      */
     @Transactional(readOnly = true)
     public EstadisticasInstitucionalesDTO obtenerEstadisticasInstitucionales() {
-        List<Convenio> conveniosActivosList = convenioRepository.findByEstado(EstadoConvenio.ACTIVO);
+        long conveniosActivos = convenioRepository.countByEstado(EstadoConvenio.ACTIVO);
         long conveniosInternacionales = convenioRepository.countByEstadoAndAlcance(
                 EstadoConvenio.ACTIVO, AlcanceConvenio.INTERNACIONAL);
         long conveniosNacionales = convenioRepository.countByEstadoAndAlcance(
@@ -50,35 +58,22 @@ public class EstadisticaService {
         long convocatoriasAbiertas = convocatoriaRepository.countByEstado(EstadoConvocatoria.ABIERTA);
         long convocatoriasProximas = convocatoriaRepository.countByEstado(EstadoConvocatoria.PROXIMA_A_VENCER);
 
+        long totalPostulaciones = postulacionRepository.count();
+        long aprobadas = postulacionRepository.countByEstado(EstadoPostulacion.APROBADA);
+        long rechazadas = postulacionRepository.countByEstado(EstadoPostulacion.RECHAZADA);
+        long enProceso = Math.max(0L, totalPostulaciones - aprobadas - rechazadas);
+
+        // Consultas JPQL agrupadas directamente en BD
+        Map<String, Long> conveniosPorPais = mapearFilasAgrupadas(
+                convenioRepository.contarPorPaisAgrupado(EstadoConvenio.ACTIVO));
+        Map<String, Long> postulacionesPorEstado = mapearFilasAgrupadas(
+                postulacionRepository.contarPorEstadoAgrupado());
+        Map<String, Long> participacionPorCarrera = mapearFilasAgrupadas(
+                postulacionRepository.contarPorCarreraAgrupado());
+        Map<String, Long> participacionPorSede = mapearFilasAgrupadas(
+                postulacionRepository.contarPorSedeAgrupado());
+
         List<Postulacion> postulaciones = postulacionRepository.findAll();
-        long aprobadas = postulaciones.stream().filter(p -> p.getEstado() == EstadoPostulacion.APROBADA).count();
-        long rechazadas = postulaciones.stream().filter(p -> p.getEstado() == EstadoPostulacion.RECHAZADA).count();
-        long enProceso = postulaciones.size() - aprobadas - rechazadas;
-
-        Map<String, Long> conveniosPorPais = ordenarMapaDesc(
-                conveniosActivosList.stream()
-                        .collect(Collectors.groupingBy(Convenio::getPais, Collectors.counting()))
-        );
-
-        Map<String, Long> postulacionesPorEstado = ordenarMapaDesc(
-                postulaciones.stream()
-                        .collect(Collectors.groupingBy(p -> p.getEstado().name(), Collectors.counting()))
-        );
-
-        Map<String, Long> participacionPorCarrera = ordenarMapaDesc(
-                postulaciones.stream()
-                        .collect(Collectors.groupingBy(
-                                p -> p.getEstudiante().getCarrera() != null ? p.getEstudiante().getCarrera() : "Sin especificar",
-                                Collectors.counting()))
-        );
-
-        Map<String, Long> participacionPorSede = ordenarMapaDesc(
-                postulaciones.stream()
-                        .collect(Collectors.groupingBy(
-                                p -> p.getEstudiante().getSede().name(),
-                                Collectors.counting()))
-        );
-
         Map<String, Long> destinosTop = ordenarMapaDesc(
                 postulaciones.stream()
                         .collect(Collectors.groupingBy(
@@ -88,12 +83,12 @@ public class EstadisticaService {
         );
 
         return new EstadisticasInstitucionalesDTO(
-                conveniosActivosList.size(),
+                conveniosActivos,
                 conveniosInternacionales,
                 conveniosNacionales,
                 convocatoriasAbiertas,
                 convocatoriasProximas,
-                postulaciones.size(),
+                totalPostulaciones,
                 aprobadas,
                 rechazadas,
                 enProceso,
@@ -106,11 +101,30 @@ public class EstadisticaService {
     }
 
     /**
-     * Complejidad O(k): serializa los KPIs reales en formato CSV descargable.
+     * Complejidad O(k log k + p): enriquece los KPIs reales con tasas exactas de aprobacion y rechazo.
+     */
+    @Transactional(readOnly = true)
+    public ResumenTasaAprobacionDTO obtenerEstadisticasConTasas() {
+        EstadisticasInstitucionalesDTO stats = obtenerEstadisticasInstitucionales();
+        long total = stats.totalPostulaciones();
+        BigDecimal tasaAprobacion = calcularPorcentaje(stats.postulacionesAprobadas(), total);
+        BigDecimal tasaRechazo = calcularPorcentaje(stats.postulacionesRechazadas(), total);
+        return new ResumenTasaAprobacionDTO(
+                stats,
+                tasaAprobacion,
+                tasaRechazo,
+                stats.postulacionesEnProceso()
+        );
+    }
+
+    /**
+     * Complejidad O(k): serializa en memoria con StringBuilder (O(1) amortizado por linea)
+     * todos los KPIs reales en formato CSV RFC-4180 listo para descarga institucional.
      */
     @Transactional(readOnly = true)
     public String exportarResumenCsv() {
-        EstadisticasInstitucionalesDTO stats = obtenerEstadisticasInstitucionales();
+        ResumenTasaAprobacionDTO resumen = obtenerEstadisticasConTasas();
+        EstadisticasInstitucionalesDTO stats = resumen.estadisticas();
         StringBuilder sb = new StringBuilder();
         sb.append("Categoria,Indicador,Valor\n");
         sb.append("Resumen,Convenios Activos,").append(stats.conveniosActivos()).append("\n");
@@ -121,13 +135,47 @@ public class EstadisticaService {
         sb.append("Resumen,Total Postulaciones,").append(stats.totalPostulaciones()).append("\n");
         sb.append("Resumen,Postulaciones Aprobadas,").append(stats.postulacionesAprobadas()).append("\n");
         sb.append("Resumen,Postulaciones Rechazadas,").append(stats.postulacionesRechazadas()).append("\n");
+        sb.append("Resumen,Tasa Aprobacion (%),").append(resumen.tasaAprobacionPorcentaje()).append("\n");
+        sb.append("Resumen,Tasa Rechazo (%),").append(resumen.tasaRechazoPorcentaje()).append("\n");
         stats.conveniosPorPais().forEach((k, v) ->
-                sb.append("Convenios por Pais,\"").append(k).append("\",").append(v).append("\n"));
+                sb.append("Convenios por Pais,\"").append(escaparCsv(k)).append("\",").append(v).append("\n"));
         stats.participacionPorSede().forEach((k, v) ->
-                sb.append("Participacion por Sede,\"").append(k).append("\",").append(v).append("\n"));
+                sb.append("Participacion por Sede,\"").append(escaparCsv(k)).append("\",").append(v).append("\n"));
         stats.participacionPorCarrera().forEach((k, v) ->
-                sb.append("Participacion por Carrera,\"").append(k).append("\",").append(v).append("\n"));
+                sb.append("Participacion por Carrera,\"").append(escaparCsv(k)).append("\",").append(v).append("\n"));
+        stats.destinosTop().forEach((k, v) ->
+                sb.append("Destinos Top,\"").append(escaparCsv(k)).append("\",").append(v).append("\n"));
         return sb.toString();
+    }
+
+    /**
+     * Complejidad O(k log k): transforma resultados GROUP BY (Object[]{clave, conteo}) de JPQL
+     * a un LinkedHashMap ordenado descendentemente por frecuencia.
+     */
+    private Map<String, Long> mapearFilasAgrupadas(List<Object[]> filas) {
+        Map<String, Long> mapa = new LinkedHashMap<>();
+        for (Object[] fila : filas) {
+            if (fila == null || fila.length < 2 || fila[0] == null) {
+                continue;
+            }
+            String clave = fila[0] instanceof Enum<?> e ? e.name() : String.valueOf(fila[0]);
+            long conteo = fila[1] instanceof Number n ? n.longValue() : 0L;
+            mapa.put(clave, conteo);
+        }
+        return ordenarMapaDesc(mapa);
+    }
+
+    private BigDecimal calcularPorcentaje(long parte, long total) {
+        if (total <= 0) {
+            return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        }
+        return BigDecimal.valueOf(parte)
+                .multiply(CIEN)
+                .divide(BigDecimal.valueOf(total), 2, RoundingMode.HALF_UP);
+    }
+
+    private String escaparCsv(String valor) {
+        return valor == null ? "" : valor.replace("\"", "\"\"");
     }
 
     private Map<String, Long> ordenarMapaDesc(Map<String, Long> origen) {

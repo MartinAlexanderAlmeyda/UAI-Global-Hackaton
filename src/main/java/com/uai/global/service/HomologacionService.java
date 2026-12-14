@@ -24,7 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * M10 - Doble titulacion y evaluacion orientativa de homologacion academica (regla >= 70%).
+ * M10 - Doble titulacion, posgrado y evaluacion orientativa de homologacion academica (regla estricta >= 70%).
  */
 @Service
 public class HomologacionService {
@@ -35,23 +35,30 @@ public class HomologacionService {
     private final PostulacionRepository postulacionRepository;
     private final DestinoProgramaRepository destinoProgramaRepository;
     private final MovilidadValidator validator;
+    private final NotificacionService notificacionService;
+    private final AuditoriaService auditoriaService;
 
     public HomologacionService(SolicitudHomologacionRepository homologacionRepository,
                                UsuarioRepository usuarioRepository,
                                ConvenioRepository convenioRepository,
                                PostulacionRepository postulacionRepository,
                                DestinoProgramaRepository destinoProgramaRepository,
-                               MovilidadValidator validator) {
+                               MovilidadValidator validator,
+                               NotificacionService notificacionService,
+                               AuditoriaService auditoriaService) {
         this.homologacionRepository = homologacionRepository;
         this.usuarioRepository = usuarioRepository;
         this.convenioRepository = convenioRepository;
         this.postulacionRepository = postulacionRepository;
         this.destinoProgramaRepository = destinoProgramaRepository;
         this.validator = validator;
+        this.notificacionService = notificacionService;
+        this.auditoriaService = auditoriaService;
     }
 
     /**
-     * Complejidad O(1): calcula porcentaje de equivalencia curricular y valida regla obligatoria >= 70.0%.
+     * Complejidad O(1): evalua la regla obligatoria UAI de >= 70.0% de homologacion curricular
+     * usando aritmetica exacta BigDecimal con redondeo HALF_UP.
      */
     public HomologacionResultadoDTO evaluarPorcentaje(int totalCursosUai, int cursosEquivalentes) {
         if (totalCursosUai <= 0 || cursosEquivalentes < 0 || cursosEquivalentes > totalCursosUai) {
@@ -80,7 +87,7 @@ public class HomologacionService {
         HomologacionResultadoDTO resultado = evaluarPorcentaje(request.totalCursosUai(), request.cursosEquivalentes());
 
         SolicitudHomologacion sol = new SolicitudHomologacion();
-        sol.setCodigoSolicitud("HOM-2026-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase());
+        sol.setCodigoSolicitud("HOM-2026-" + UUID.randomUUID().toString().replace("-", "").substring(0, 6).toUpperCase());
         sol.setEstudiante(estudiante);
         sol.setConvenio(convenio);
         sol.setPostulacion(postulacion);
@@ -95,7 +102,36 @@ public class HomologacionService {
         sol.setEstado(EstadoPostulacion.ENVIADA);
         sol.setObservacionAcademica(resultado.diagnosticoOrientativo());
         sol.setFechaSolicitud(LocalDateTime.now());
-        return homologacionRepository.save(sol);
+
+        SolicitudHomologacion guardada = homologacionRepository.save(sol);
+        auditoriaService.registrarEvento(emailEstudiante, "ESTUDIANTE", "CREAR_SOLICITUD_HOMOLOGACION",
+                "SOLICITUD_HOMOLOGACION", guardada.getCodigoSolicitud(),
+                "Porcentaje calculado: " + resultado.porcentajeHomologacion() + "% (cumple70=" + resultado.cumpleMinimo70() + ")",
+                "127.0.0.1");
+        return guardada;
+    }
+
+    @Transactional
+    public SolicitudHomologacion revisarSolicitud(Long solicitudId, EstadoPostulacion nuevoEstado,
+                                                  String observacion, String emailEvaluador) {
+        SolicitudHomologacion sol = homologacionRepository.findById(solicitudId)
+                .orElseThrow(() -> new IllegalArgumentException("Solicitud de homologacion no encontrada: " + solicitudId));
+        sol.setEstado(nuevoEstado);
+        sol.setObservacionAcademica(observacion);
+        sol.setFechaEvaluacion(LocalDateTime.now());
+        SolicitudHomologacion guardada = homologacionRepository.save(sol);
+
+        notificacionService.crearNotificacion(
+                sol.getEstudiante(),
+                "Homologacion " + guardada.getCodigoSolicitud() + " -> " + nuevoEstado,
+                observacion != null && !observacion.isBlank() ? observacion : "Estado academico actualizado.",
+                "CAMBIO_ESTADO",
+                "/homologacion"
+        );
+        auditoriaService.registrarEvento(emailEvaluador, "COORDINADOR", "REVISAR_HOMOLOGACION",
+                "SOLICITUD_HOMOLOGACION", guardada.getCodigoSolicitud(),
+                "Estado actualizado a " + nuevoEstado, "127.0.0.1");
+        return guardada;
     }
 
     @Transactional(readOnly = true)
@@ -106,7 +142,17 @@ public class HomologacionService {
     }
 
     @Transactional(readOnly = true)
+    public List<SolicitudHomologacion> listarTodas() {
+        return homologacionRepository.findAll();
+    }
+
+    @Transactional(readOnly = true)
     public List<DestinoPrograma> listarProgramasDobleTitulacion() {
         return destinoProgramaRepository.findByModalidadAndActivoTrue(Modalidad.DOBLE_TITULACION);
+    }
+
+    @Transactional(readOnly = true)
+    public List<DestinoPrograma> listarProgramasPosgrado() {
+        return destinoProgramaRepository.findByModalidadAndActivoTrue(Modalidad.POSGRADO);
     }
 }

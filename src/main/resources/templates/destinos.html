@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Programas y Destinos')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar('destinos')}"></nav>
+
+<section class="uai-page-header">
+    <div class="container">
+        <h1 class="h3 fw-bold mb-1"><i class="bi bi-geo-alt me-2 text-uai-gold"></i>Programas, Destinos y Comparador (M11)</h1>
+        <p class="small text-white-50 mb-0">
+            Explora costos referenciales en USD, tipo de alojamiento, idioma requerido y compara destinos lado a lado.
+        </p>
+    </div>
+</section>
+
+<div th:replace="~{fragments/layout :: alertas}"></div>
+
+<main class="container py-4">
+    <!-- Filtros -->
+    <div class="uai-card p-3 p-md-4 mb-4">
+        <form th:action="@{/destinos}" method="get" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Pais de Destino</label>
+                <select name="pais" class="form-select form-select-sm">
+                    <option value="">Todos los paises</option>
+                    <option th:each="p : ${paises}" th:value="${p}" th:text="${p}"
+                            th:selected="${p == paisFiltro}">Chile</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Modalidad</label>
+                <select name="modalidad" class="form-select form-select-sm">
+                    <option value="">Todas las modalidades</option>
+                    <option th:each="m : ${modalidades}" th:value="${m}" th:text="${m}"
+                            th:selected="${m == modalidadFiltro}">PRESENCIAL</option>
+                </select>
+            </div>
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-uai-primary flex-fill">
+                    <i class="bi bi-funnel me-1"></i>Filtrar Destinos
+                </button>
+                <a th:href="@{/destinos}" class="btn btn-sm btn-outline-secondary">Limpiar</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Formulario de Seleccion para Comparador -->
+    <form th:action="@{/destinos}" method="get">
+        <input type="hidden" name="pais" th:value="${paisFiltro}">
+        <input type="hidden" name="modalidad" th:value="${modalidadFiltro}">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+            <h2 class="h5 fw-bold text-uai-blue mb-0">Destinos Disponibles (<span th:text="${#lists.size(destinos)}">0</span>)</h2>
+            <button type="submit" class="btn btn-sm btn-uai-gold">
+                <i class="bi bi-columns-gap me-1"></i>Comparar Destinos Seleccionados
+            </button>
+        </div>
+
+        <div class="row g-3 mb-5">
+            <div class="col-md-6 col-lg-4" th:each="d : ${destinos}">
+                <div class="uai-card uai-card-hover p-4 h-100 d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="badge"
+                              th:classappend="${d.modalidad.name() == 'COIL' ? 'badge-coil' : (d.modalidad.name() == 'DOBLE_TITULACION' ? 'badge-doble' : (d.modalidad.name() == 'POSGRADO' ? 'badge-posgrado' : 'badge-presencial'))}"
+                              th:text="${d.modalidad}">PRESENCIAL</span>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="compararIds"
+                                   th:value="${d.id}" th:id="'cmp-' + ${d.id}"
+                                   th:checked="${#lists.contains(compararIds, d.id)}">
+                            <label class="form-check-label small fw-semibold" th:for="'cmp-' + ${d.id}">Comparar</label>
+                        </div>
+                    </div>
+
+                    <h3 class="h6 fw-bold text-uai-blue mb-1" th:text="${d.nombrePrograma}">Programa</h3>
+                    <div class="small text-muted mb-2">
+                        <i class="bi bi-building me-1 text-uai-gold"></i>
+                        <span th:text="${d.convenio.universidadSocia}">Univ</span><br>
+                        <i class="bi bi-geo-alt me-1"></i>
+                        <span th:text="${d.ciudad + ', ' + d.pais}">Ciudad, Pais</span>
+                    </div>
+
+                    <ul class="list-unstyled small mb-3">
+                        <li><i class="bi bi-clock me-1 text-uai-blue"></i>Duracion: <strong th:text="${d.duracionMeses} + ' meses'">5 meses</strong></li>
+                        <li><i class="bi bi-translate me-1 text-uai-blue"></i>Idioma: <strong th:text="${d.idiomaRequerido + ' (Ingles ' + d.nivelInglesMinimo + ')'}">Espanol</strong></li>
+                        <li><i class="bi bi-house me-1 text-uai-blue"></i>Alojamiento: <span th:text="${d.tipoAlojamiento}">Residencia</span></li>
+                        <li><i class="bi bi-cash-coin me-1 text-success"></i>Pension UAI: <strong th:text="'USD ' + ${d.pensionUaiMensual} + '/mes'">USD 200</strong> vs Destino: <span class="text-decoration-line-through text-muted" th:text="'USD ' + ${d.pensionDestinoMensual}">USD 1500</span></li>
+                    </ul>
+
+                    <p class="small text-muted mb-3" th:text="${d.descripcionAcademica}">Descripcion</p>
+
+                    <div class="mt-auto pt-2 border-top d-flex justify-content-between">
+                        <a th:href="@{/calculadora(destinoId=${d.id})}" class="btn btn-sm btn-uai-primary w-100">
+                            <i class="bi bi-calculator me-1"></i>Abrir en Calculadora
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <!-- Comparador Financiero Lado a Lado -->
+    <section class="uai-card p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+            <div>
+                <h2 class="h5 fw-bold text-uai-blue mb-0">
+                    <i class="bi bi-table me-2 text-uai-gold"></i>Comparador Financiero de Destinos (Ordenado por menor costo)
+                </h2>
+                <p class="small text-muted mb-0">Calculado en tiempo real por <code>CalculadoraService.compararDestinos</code> (USD referenciales).</p>
+            </div>
+            <a th:href="@{/calculadora}" class="btn btn-sm btn-outline-uai">Personalizar montos</a>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle small mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>Universidad / Destino</th>
+                    <th>Modalidad</th>
+                    <th>Duracion</th>
+                    <th>Ingles Min.</th>
+                    <th>Alojamiento</th>
+                    <th class="text-end">Costo Viaje Est. (USD)</th>
+                    <th class="text-end">Ahorro Convenio UAI (USD)</th>
+                    <th class="text-end">Accion</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="cmp : ${comparaciones}">
+                    <td>
+                        <div class="fw-bold text-uai-blue" th:text="${cmp.universidad()}">Univ</div>
+                        <div class="text-muted" th:text="${cmp.ciudad() + ', ' + cmp.pais()}">Ciudad, Pais</div>
+                    </td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${cmp.modalidad().name() == 'COIL' ? 'badge-coil' : (cmp.modalidad().name() == 'DOBLE_TITULACION' ? 'badge-doble' : 'badge-presencial')}"
+                              th:text="${cmp.modalidad()}">PRESENCIAL</span>
+                    </td>
+                    <td th:text="${cmp.duracionMeses()} + ' meses'">5 meses</td>
+                    <td th:text="${cmp.nivelInglesMinimo()}">A2</td>
+                    <td th:text="${cmp.tipoAlojamiento()}">Residencia</td>
+                    <td class="text-end fw-bold"
+                        th:classappend="${cmp.costoTotalViajeEstimado().compareTo(T(java.math.BigDecimal).ZERO) == 0 ? 'text-success' : 'text-uai-blue'}"
+                        th:text="'$ ' + ${#numbers.formatDecimal(cmp.costoTotalViajeEstimado(), 1, 'COMMA', 2, 'POINT')}">$ 0.00</td>
+                    <td class="text-end fw-bold text-success"
+                        th:text="'$ ' + ${#numbers.formatDecimal(cmp.ahorroAcademicoEstimado(), 1, 'COMMA', 2, 'POINT')}">$ 6,500.00</td>
+                    <td class="text-end">
+                        <a th:href="@{/calculadora(destinoId=${cmp.destinoId()})}" class="btn btn-sm btn-outline-uai">Simular</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<th:block th:replace="~{fragments/layout :: footer}"></th:block>
+</body>
+</html>

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Mis Postulaciones')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar('postulaciones')}"></nav>
+
+<section class="uai-page-header">
+    <div class="container">
+        <h1 class="h3 fw-bold mb-1"><i class="bi bi-send-check me-2 text-uai-gold"></i>Postulaciones y Seguimiento (M08)</h1>
+        <p class="small text-white-50 mb-0">
+            Registra tu postulacion (requiere &ge; 70% de homologacion) y sigue en vivo la linea de tiempo de los 7 estados oficiales.
+        </p>
+    </div>
+</section>
+
+<div th:replace="~{fragments/layout :: alertas}"></div>
+
+<main class="container py-4">
+    <div class="row g-4">
+        <!-- Nueva Postulacion -->
+        <div class="col-lg-4">
+            <div class="uai-card p-4">
+                <h2 class="h5 fw-bold text-uai-blue mb-3">
+                    <i class="bi bi-plus-circle me-1 text-uai-gold"></i>Nueva Postulacion
+                </h2>
+                <form th:action="@{/postulaciones/crear}" method="post">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Convocatoria Vigente *</label>
+                        <select name="convocatoriaId" class="form-select form-select-sm" required>
+                            <option value="">-- Selecciona una convocatoria --</option>
+                            <option th:each="c : ${convocatoriasVigentes}" th:value="${c.id}"
+                                    th:text="${c.codigo + ' - ' + c.titulo + ' (' + c.vacantesDisponibles + ' vac.)'}"
+                                    th:selected="${c.id == convocatoriaSeleccionada}">CONV</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">% Homologacion Estimado (&ge; 70%) *</label>
+                        <input type="number" step="0.01" min="0" max="100" name="porcentajeHomologacionEstimado"
+                               class="form-control form-control-sm" value="80.00" required>
+                        <div class="form-text small">Minimo obligatorio: 70.0% para evitar perdida de ciclo.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Carta de Motivacion *</label>
+                        <textarea name="cartaMotivacion" rows="4" class="form-control form-control-sm"
+                                  placeholder="Explica tus objetivos academicos y compromiso como estudiante UAI..." required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-uai-primary w-100">
+                        <i class="bi bi-file-earmark-check me-1"></i>Crear Postulacion (Borrador)
+                    </button>
+                </form>
+
+                <div class="mt-3 pt-3 border-top small text-muted">
+                    <i class="bi bi-info-circle text-uai-blue me-1"></i>
+                    Las vacantes limitadas se asignan mediante orden de merito <code>O(n log n)</code>:
+                    1.º Mayor % Homologacion &rarr; 2.º Mayor Promedio &rarr; 3.º Mayor Ciclo &rarr; 4.º Fecha de envio.
+                </div>
+            </div>
+        </div>
+
+        <!-- Lista y Linea de Tiempo de los 7 Estados -->
+        <div class="col-lg-8">
+            <h2 class="h5 fw-bold text-uai-blue mb-3">
+                Mis Postulaciones Registradas (<span th:text="${#lists.size(postulaciones)}">0</span>)
+            </h2>
+
+            <div th:if="${#lists.isEmpty(postulaciones)}" class="uai-card p-5 text-center text-muted">
+                <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                Aun no tienes postulaciones registradas. Selecciona una convocatoria a la izquierda para empezar.
+            </div>
+
+            <div class="d-grid gap-3" th:if="${!#lists.isEmpty(postulaciones)}">
+                <div class="uai-card p-4" th:each="p : ${postulaciones}">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                        <div>
+                            <code class="fw-bold text-uai-blue" th:text="${p.codigoPostulacion}">POST-2026</code>
+                            <h3 class="h6 fw-bold mb-0 mt-1" th:text="${p.convocatoria.titulo}">Convocatoria</h3>
+                            <div class="small text-muted"
+                                 th:text="${p.convocatoria.convenio.universidadSocia + ' (' + p.convocatoria.convenio.pais + ') · ' + p.convocatoria.modalidad}">
+                                Universidad
+                            </div>
+                        </div>
+                        <span class="badge fs-6"
+                              th:classappend="${p.estado.name() == 'APROBADA' ? 'bg-success' : (p.estado.name() == 'RECHAZADA' ? 'bg-danger' : (p.estado.name() == 'OBSERVADA' ? 'bg-warning text-dark' : 'bg-uai-blue'))}"
+                              th:text="${p.estado}">EN_REVISION</span>
+                    </div>
+
+                    <!-- Linea de Tiempo de los 7 Estados -->
+                    <div class="my-3">
+                        <div class="small text-muted fw-semibold mb-1">Flujo de 7 Estados:</div>
+                        <div class="uai-timeline">
+                            <span th:each="est : ${estadosFlujo}" class="uai-step"
+                                  th:classappend="${p.estado == est ? (est.name() == 'RECHAZADA' ? 'rejected' : (est.name() == 'OBSERVADA' ? 'warn' : 'current')) : (p.estado.ordinal() > est.ordinal() and est.name() != 'OBSERVADA' and est.name() != 'SUBSANADA' and p.estado.name() != 'RECHAZADA' ? 'done' : '')}">
+                                <i class="bi"
+                                   th:classappend="${p.estado == est ? 'bi-record-circle-fill' : 'bi-circle'}"></i>
+                                <span th:text="${est}">ESTADO</span>
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 small bg-light rounded-3 p-2 mb-3">
+                        <div class="col-4">
+                            <span class="text-muted d-block">Homologacion Est.</span>
+                            <strong class="text-success" th:text="${p.porcentajeHomologacionEstimado} + '%'">80%</strong>
+                        </div>
+                        <div class="col-4">
+                            <span class="text-muted d-block">Promedio / Ciclo</span>
+                            <strong th:text="${p.promedioAlPostular + ' / ' + p.cicloAlPostular + '.o'}">15.8 / 7.o</strong>
+                        </div>
+                        <div class="col-4">
+                            <span class="text-muted d-block">Actualizado</span>
+                            <strong th:text="${#temporals.format(p.fechaActualizacion, 'dd/MM/yyyy HH:mm')}">Fecha</strong>
+                        </div>
+                    </div>
+
+                    <div th:if="${p.observacionesCoordinador != null and !#strings.isEmpty(p.observacionesCoordinador)}"
+                         class="alert alert-info py-2 small mb-3">
+                        <strong><i class="bi bi-chat-left-text me-1"></i>Observacion del Coordinador:</strong>
+                        <span th:text="${p.observacionesCoordinador}">Observacion</span>
+                    </div>
+
+                    <!-- Acciones segun Estado -->
+                    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center pt-2 border-top">
+                        <a th:href="@{/expediente(postulacionId=${p.id})}" class="btn btn-sm btn-outline-uai">
+                            <i class="bi bi-folder2-open me-1"></i>Gestionar Expediente Digital
+                        </a>
+
+                        <div class="d-flex gap-2">
+                            <form th:if="${p.estado.name() == 'BORRADOR'}"
+                                  th:action="@{/postulaciones/{id}/enviar(id=${p.id})}" method="post">
+                                <button type="submit" class="btn btn-sm btn-uai-gold">
+                                    <i class="bi bi-send-fill me-1"></i>Enviar Postulacion
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Formulario de Subsanacion cuando esta OBSERVADA -->
+                    <div th:if="${p.estado.name() == 'OBSERVADA'}" class="mt-3 pt-3 border-top">
+                        <form th:action="@{/postulaciones/{id}/subsanar(id=${p.id})}" method="post" class="row g-2">
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold text-warning-emphasis">Responder Observacion (Subsanacion):</label>
+                                <textarea name="respuestaSubsanacion" rows="2" class="form-control form-control-sm"
+                                          placeholder="Describe la correccion realizada o el documento actualizado..." required></textarea>
+                            </div>
+                            <div class="col-12 text-end">
+                                <button type="submit" class="btn btn-sm btn-warning fw-semibold">
+                                    <i class="bi bi-arrow-repeat me-1"></i>Enviar Subsanacion
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<th:block th:replace="~{fragments/layout :: footer}"></th:block>
+</body>
+</html>

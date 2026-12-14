@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Convenios Academicos')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar('convenios')}"></nav>
+
+<section class="uai-page-header">
+    <div class="container">
+        <h1 class="h3 fw-bold mb-1"><i class="bi bi-building-check me-2 text-uai-gold"></i>Catalogo de Convenios Academicos (M03)</h1>
+        <p class="small text-white-50 mb-0">
+            Universidades socias nacionales e internacionales. Conservas tu pension regular UAI en todos los convenios activos.
+        </p>
+    </div>
+</section>
+
+<div th:replace="~{fragments/layout :: alertas}"></div>
+
+<main class="container py-4">
+    <!-- Filtros -->
+    <div class="uai-card p-3 p-md-4 mb-4">
+        <form th:action="@{/convenios}" method="get" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Universidad, ciudad o pais</label>
+                <input type="text" name="texto" class="form-control form-control-sm"
+                       th:value="${filtro != null ? filtro.texto() : ''}" placeholder="Ej. Chile, UBO, Lima...">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Pais</label>
+                <select name="pais" class="form-select form-select-sm">
+                    <option value="">Todos</option>
+                    <option th:each="p : ${paises}" th:value="${p}" th:text="${p}"
+                            th:selected="${filtro != null and p == filtro.pais()}">Chile</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Alcance</label>
+                <select name="alcance" class="form-select form-select-sm">
+                    <option value="">Todos</option>
+                    <option th:each="a : ${alcances}" th:value="${a}" th:text="${a}"
+                            th:selected="${filtro != null and a == filtro.alcance()}">INTERNACIONAL</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Estado</label>
+                <select name="estado" class="form-select form-select-sm">
+                    <option value="">Todos</option>
+                    <option th:each="e : ${estados}" th:value="${e}" th:text="${e}"
+                            th:selected="${filtro != null and e == filtro.estado()}">ACTIVO</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Carrera</label>
+                <input type="text" name="carrera" class="form-control form-control-sm"
+                       th:value="${filtro != null ? filtro.carrera() : ''}" placeholder="Ej. Ingenieria de Sistemas">
+            </div>
+            <div class="col-md-6 d-flex flex-wrap gap-3 align-items-center">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="soloCoil" value="true" id="chkCoil"
+                           th:checked="${filtro != null and filtro.soloCoil() == true}">
+                    <label class="form-check-label small fw-semibold" for="chkCoil">Solo con modalidad COIL</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="soloDobleTitulacion" value="true" id="chkDoble"
+                           th:checked="${filtro != null and filtro.soloDobleTitulacion() == true}">
+                    <label class="form-check-label small fw-semibold" for="chkDoble">Solo Doble Titulacion</label>
+                </div>
+            </div>
+            <div class="col-md-6 text-md-end d-flex gap-2 justify-content-md-end">
+                <a th:href="@{/convenios}" class="btn btn-sm btn-outline-secondary">Limpiar</a>
+                <button type="submit" class="btn btn-sm btn-uai-primary px-4">
+                    <i class="bi bi-funnel me-1"></i>Filtrar Convenios
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Resultado -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <span class="small text-muted">
+            Mostrando <strong th:text="${#lists.size(convenios)}">0</strong> convenios registrados en BD
+        </span>
+    </div>
+
+    <div th:if="${#lists.isEmpty(convenios)}" class="uai-card p-5 text-center text-muted">
+        <i class="bi bi-search fs-1 mb-2 d-block"></i>
+        No se encontraron convenios con los criterios seleccionados.
+    </div>
+
+    <div class="row g-3" th:if="${!#lists.isEmpty(convenios)}">
+        <div class="col-md-6 col-lg-4" th:each="c : ${convenios}">
+            <div class="uai-card uai-card-hover p-4 h-100 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                    <span class="badge"
+                          th:classappend="${c.estado.name() == 'ACTIVO' ? 'bg-success' : (c.estado.name() == 'INACTIVO' ? 'bg-warning text-dark' : 'bg-secondary')}"
+                          th:text="${c.estado}">ACTIVO</span>
+                    <span class="badge"
+                          th:classappend="${c.alcance.name() == 'INTERNACIONAL' ? 'bg-uai-blue' : 'bg-info text-dark'}"
+                          th:text="${c.alcance}">INTERNACIONAL</span>
+                </div>
+
+                <h2 class="h6 fw-bold text-uai-blue mb-1" th:text="${c.universidadSocia}">Universidad</h2>
+                <div class="small text-muted mb-2">
+                    <i class="bi bi-geo-alt-fill text-uai-gold me-1"></i>
+                    <span th:text="${c.ciudad + ', ' + c.pais}">Ciudad, Pais</span>
+                    &middot; <code th:text="${c.codigo}">CONV</code>
+                </div>
+
+                <div class="d-flex flex-wrap gap-1 mb-3">
+                    <span th:if="${c.permiteCoil}" class="badge badge-coil">COIL (USD 0)</span>
+                    <span th:if="${c.permiteDobleTitulacion}" class="badge badge-doble">DOBLE TITULACION</span>
+                </div>
+
+                <p class="small text-muted mb-2" th:text="${c.beneficios}">Beneficios del convenio</p>
+                <div class="small mb-3">
+                    <strong>Carreras:</strong> <span class="text-muted" th:text="${c.carrerasAplicables}">TODAS</span><br>
+                    <strong>Vigencia:</strong> <span class="text-muted" th:text="${c.fechaInicio + ' al ' + c.fechaFin}">2024-2028</span>
+                </div>
+
+                <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
+                    <a th:if="${c.sitioWeb != null and !#strings.isEmpty(c.sitioWeb)}"
+                       th:href="${c.sitioWeb}" target="_blank" rel="noopener" class="small text-uai-blue fw-semibold">
+                        Sitio web <i class="bi bi-box-arrow-up-right"></i>
+                    </a>
+                    <a th:href="@{/convocatorias(pais=${c.pais})}" class="btn btn-sm btn-outline-uai">
+                        Ver Convocatorias
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<th:block th:replace="~{fragments/layout :: footer}"></th:block>
+</body>
+</html>

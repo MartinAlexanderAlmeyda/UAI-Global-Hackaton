@@ -1,0 +1,410 @@
+/* =====================================================================
+ * UAI GLOBAL - Hoja de estilos institucional (Bootstrap 5 + Mobile First)
+ * Paleta UAI: Azul Institucional #0D2C54 | Dorado #D4AF37 | Blanco
+ * ===================================================================== */
+
+:root {
+    --uai-blue: #0D2C54;
+    --uai-blue-dark: #081D3A;
+    --uai-blue-light: #16427A;
+    --uai-gold: #D4AF37;
+    --uai-gold-dark: #B59224;
+    --uai-gold-soft: #FDF8E7;
+    --uai-bg: #F5F7FA;
+    --uai-surface: #FFFFFF;
+    --uai-text: #1E293B;
+    --uai-muted: #64748B;
+    --uai-border: #E2E8F0;
+}
+
+body {
+    background-color: var(--uai-bg);
+    color: var(--uai-text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+main {
+    flex: 1 0 auto;
+}
+
+/* ==================== NAVBAR INSTITUCIONAL ==================== */
+.uai-navbar {
+    background: linear-gradient(135deg, var(--uai-blue-dark) 0%, var(--uai-blue) 100%);
+    border-bottom: 3px solid var(--uai-gold);
+}
+
+.uai-navbar .navbar-brand {
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.uai-brand-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: var(--uai-gold);
+    color: var(--uai-blue-dark);
+    font-weight: 900;
+    font-size: 0.9rem;
+}
+
+.uai-navbar .nav-link {
+    color: rgba(255, 255, 255, 0.88);
+    font-weight: 500;
+    font-size: 0.92rem;
+    padding: 0.45rem 0.7rem;
+    border-radius: 6px;
+    transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.uai-navbar .nav-link:hover,
+.uai-navbar .nav-link.active {
+    color: #FFFFFF;
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+.uai-navbar .dropdown-menu {
+    border: 1px solid var(--uai-border);
+    box-shadow: 0 10px 28px rgba(13, 44, 84, 0.14);
+    border-radius: 10px;
+}
+
+/* ==================== COLORES Y BOTONES UAI ==================== */
+.bg-uai-blue {
+    background-color: var(--uai-blue) !important;
+}
+
+.text-uai-blue {
+    color: var(--uai-blue) !important;
+}
+
+.text-uai-gold {
+    color: var(--uai-gold) !important;
+}
+
+.bg-uai-gold-soft {
+    background-color: var(--uai-gold-soft) !important;
+}
+
+.btn-uai-primary {
+    background-color: var(--uai-blue);
+    border-color: var(--uai-blue);
+    color: #FFFFFF;
+    font-weight: 600;
+}
+
+.btn-uai-primary:hover,
+.btn-uai-primary:focus {
+    background-color: var(--uai-blue-light);
+    border-color: var(--uai-blue-light);
+    color: #FFFFFF;
+}
+
+.btn-uai-gold {
+    background-color: var(--uai-gold);
+    border-color: var(--uai-gold);
+    color: var(--uai-blue-dark);
+    font-weight: 700;
+}
+
+.btn-uai-gold:hover,
+.btn-uai-gold:focus {
+    background-color: var(--uai-gold-dark);
+    border-color: var(--uai-gold-dark);
+    color: #FFFFFF;
+}
+
+.btn-outline-uai {
+    border-color: var(--uai-blue);
+    color: var(--uai-blue);
+    font-weight: 600;
+}
+
+.btn-outline-uai:hover {
+    background-color: var(--uai-blue);
+    color: #FFFFFF;
+}
+
+/* ==================== HERO Y CABECERAS ==================== */
+.uai-hero {
+    background: linear-gradient(135deg, var(--uai-blue-dark) 0%, var(--uai-blue) 60%, var(--uai-blue-light) 100%);
+    color: #FFFFFF;
+    position: relative;
+    overflow: hidden;
+}
+
+.uai-hero::after {
+    content: "";
+    position: absolute;
+    right: -80px;
+    top: -80px;
+    width: 320px;
+    height: 320px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(212, 175, 55, 0.22) 0%, rgba(212, 175, 55, 0) 70%);
+    pointer-events: none;
+}
+
+.uai-page-header {
+    background: linear-gradient(135deg, var(--uai-blue-dark) 0%, var(--uai-blue) 100%);
+    color: #FFFFFF;
+    border-bottom: 3px solid var(--uai-gold);
+    padding: 1.75rem 0;
+}
+
+.uai-gold-pill {
+    background-color: rgba(212, 175, 55, 0.18);
+    color: var(--uai-gold);
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    font-weight: 600;
+    font-size: 0.8rem;
+}
+
+/* ==================== TARJETAS Y SOMBRAS ==================== */
+.uai-card {
+    background: var(--uai-surface);
+    border: 1px solid var(--uai-border);
+    border-radius: 14px;
+    box-shadow: 0 4px 16px rgba(13, 44, 84, 0.05);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.uai-card-hover:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 26px rgba(13, 44, 84, 0.1);
+}
+
+.uai-kpi-card {
+    background: #FFFFFF;
+    border: 1px solid var(--uai-border);
+    border-top: 4px solid var(--uai-blue);
+    border-radius: 14px;
+    box-shadow: 0 4px 14px rgba(13, 44, 84, 0.06);
+}
+
+.uai-kpi-card.gold-accent {
+    border-top-color: var(--uai-gold);
+}
+
+/* ==================== BADGES DE ESTADO Y MODALIDAD ==================== */
+.badge-coil {
+    background-color: #0F766E;
+    color: #FFFFFF;
+}
+
+.badge-doble {
+    background-color: #7C3AED;
+    color: #FFFFFF;
+}
+
+.badge-posgrado {
+    background-color: #1D4ED8;
+    color: #FFFFFF;
+}
+
+.badge-presencial {
+    background-color: var(--uai-blue);
+    color: #FFFFFF;
+}
+
+/* ==================== TIMELINE 7 ESTADOS POSTULACION ==================== */
+.uai-timeline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    align-items: center;
+}
+
+.uai-step {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    background: #E2E8F0;
+    color: #475569;
+    border: 1px solid transparent;
+}
+
+.uai-step.done {
+    background: #DCFCE7;
+    color: #166534;
+    border-color: #86EFAC;
+}
+
+.uai-step.current {
+    background: var(--uai-blue);
+    color: #FFFFFF;
+    border-color: var(--uai-gold);
+    box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.35);
+}
+
+.uai-step.warn {
+    background: #FEF3C7;
+    color: #92400E;
+    border-color: #FCD34D;
+}
+
+.uai-step.rejected {
+    background: #FEE2E2;
+    color: #991B1B;
+    border-color: #FCA5A5;
+}
+
+/* ==================== FOOTER ==================== */
+.uai-footer {
+    background: var(--uai-blue-dark);
+    color: rgba(255, 255, 255, 0.84);
+    border-top: 3px solid var(--uai-gold);
+    margin-top: auto;
+}
+
+.uai-footer a {
+    color: var(--uai-gold);
+    text-decoration: none;
+}
+
+.uai-footer a:hover {
+    text-decoration: underline;
+}
+
+/* ==================== WIDGET FLOTANTE CHATBOT (M14) ==================== */
+.uai-chat-launcher {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 1055;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    border: 2px solid var(--uai-gold);
+    background: linear-gradient(135deg, var(--uai-blue) 0%, var(--uai-blue-light) 100%);
+    color: #FFFFFF;
+    box-shadow: 0 10px 28px rgba(13, 44, 84, 0.32);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.uai-chat-launcher:hover {
+    transform: scale(1.06);
+    box-shadow: 0 14px 32px rgba(13, 44, 84, 0.4);
+}
+
+.uai-chat-panel {
+    position: fixed;
+    right: 20px;
+    bottom: 92px;
+    z-index: 1055;
+    width: 370px;
+    max-width: calc(100vw - 24px);
+    max-height: 75vh;
+    background: #FFFFFF;
+    border-radius: 16px;
+    border: 1px solid var(--uai-border);
+    box-shadow: 0 16px 42px rgba(13, 44, 84, 0.24);
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.uai-chat-panel.open {
+    display: flex;
+}
+
+.uai-chat-header {
+    background: linear-gradient(135deg, var(--uai-blue-dark) 0%, var(--uai-blue) 100%);
+    color: #FFFFFF;
+    padding: 0.9rem 1rem;
+    border-bottom: 2px solid var(--uai-gold);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.uai-chat-messages {
+    padding: 0.9rem;
+    overflow-y: auto;
+    flex: 1 1 auto;
+    min-height: 220px;
+    max-height: 330px;
+    background: #F8FAFC;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.uai-chat-bubble {
+    padding: 0.65rem 0.85rem;
+    border-radius: 12px;
+    font-size: 0.86rem;
+    line-height: 1.42;
+    max-width: 88%;
+    white-space: pre-line;
+}
+
+.uai-chat-bubble.bot {
+    align-self: flex-start;
+    background: #FFFFFF;
+    color: var(--uai-text);
+    border: 1px solid var(--uai-border);
+    border-bottom-left-radius: 4px;
+}
+
+.uai-chat-bubble.user {
+    align-self: flex-end;
+    background: var(--uai-blue);
+    color: #FFFFFF;
+    border-bottom-right-radius: 4px;
+}
+
+.uai-chat-quick {
+    padding: 0.55rem 0.75rem;
+    background: #FFFFFF;
+    border-top: 1px solid var(--uai-border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.uai-chat-quick button {
+    font-size: 0.74rem;
+    border-radius: 999px;
+    padding: 0.22rem 0.6rem;
+}
+
+.uai-chat-form {
+    padding: 0.65rem;
+    background: #FFFFFF;
+    border-top: 1px solid var(--uai-border);
+    display: flex;
+    gap: 0.45rem;
+}
+
+@media (max-width: 576px) {
+    .uai-chat-panel {
+        right: 12px;
+        bottom: 84px;
+        width: calc(100vw - 24px);
+    }
+    .uai-chat-launcher {
+        right: 14px;
+        bottom: 14px;
+        width: 54px;
+        height: 54px;
+    }
+}

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<!-- ==================== HEAD REUTILIZABLE ==================== -->
+<head th:fragment="head(titulo)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${titulo != null ? titulo + ' | UAI Global' : 'UAI Global | Movilidad Academica a un Clic'}">UAI Global</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link th:href="@{/css/uai-global.css}" rel="stylesheet">
+</head>
+
+<body>
+
+<!-- ==================== NAVBAR INSTITUCIONAL ==================== -->
+<nav th:fragment="navbar(activa)" class="navbar navbar-expand-xl navbar-dark uai-navbar sticky-top shadow-sm">
+    <div class="container">
+        <a class="navbar-brand" th:href="@{/}">
+            <span class="uai-brand-badge">UAI</span>
+            <span>
+                UAI Global
+                <small class="d-block fw-normal text-uai-gold" style="font-size: 0.68rem; line-height: 1;">Movilidad a un Clic</small>
+            </span>
+        </a>
+
+        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#uaiMainNav"
+                aria-controls="uaiMainNav" aria-expanded="false" aria-label="Abrir navegacion">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="uaiMainNav">
+            <ul class="navbar-nav me-auto mb-2 mb-xl-0 gap-xl-1">
+                <li class="nav-item">
+                    <a class="nav-link" th:classappend="${activa == 'inicio'} ? 'active'" th:href="@{/}">
+                        <i class="bi bi-house-door me-1"></i>Inicio
+                    </a>
+                </li>
+
+                <!-- Exploracion Publica: M03, M04, M11 -->
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
+                       th:classappend="${activa == 'convenios' or activa == 'convocatorias' or activa == 'destinos'} ? 'active'">
+                        <i class="bi bi-globe-americas me-1"></i>Explorar
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" th:href="@{/convenios}"><i class="bi bi-building-check me-2 text-uai-blue"></i>Convenios Academicos (M03)</a></li>
+                        <li><a class="dropdown-item" th:href="@{/convocatorias}"><i class="bi bi-megaphone me-2 text-uai-blue"></i>Convocatorias Marzo/Junio (M04)</a></li>
+                        <li><a class="dropdown-item" th:href="@{/destinos}"><i class="bi bi-geo-alt me-2 text-uai-blue"></i>Programas y Destinos (M11)</a></li>
+                    </ul>
+                </li>
+
+                <!-- Herramientas de Simulacion: M06, M07 -->
+                <li class="nav-item">
+                    <a class="nav-link" th:classappend="${activa == 'calculadora'} ? 'active'" th:href="@{/calculadora}">
+                        <i class="bi bi-calculator me-1"></i>Calculadora
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:classappend="${activa == 'elegibilidad'} ? 'active'" th:href="@{/elegibilidad}">
+                        <i class="bi bi-check2-circle me-1"></i>Elegibilidad
+                    </a>
+                </li>
+
+                <!-- Mi Movilidad (Autenticado): M08, M09, M10 -->
+                <li class="nav-item dropdown" sec:authorize="isAuthenticated()">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
+                       th:classappend="${activa == 'postulaciones' or activa == 'expediente' or activa == 'homologacion'} ? 'active'">
+                        <i class="bi bi-mortarboard me-1"></i>Mi Movilidad
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" th:href="@{/postulaciones}"><i class="bi bi-send-check me-2 text-uai-blue"></i>Mis Postulaciones (M08)</a></li>
+                        <li><a class="dropdown-item" th:href="@{/expediente}"><i class="bi bi-folder2-open me-2 text-uai-blue"></i>Expediente Digital (M09)</a></li>
+                        <li><a class="dropdown-item" th:href="@{/homologacion}"><i class="bi bi-journal-check me-2 text-uai-blue"></i>Doble Titulacion y Homologacion 70% (M10)</a></li>
+                    </ul>
+                </li>
+
+                <!-- Gestion Institucional (COORDINADOR / ADMIN): M12, M13, M15 -->
+                <li class="nav-item dropdown" sec:authorize="hasAnyRole('COORDINADOR','ADMIN')">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
+                       th:classappend="${activa == 'admin' or activa == 'estadisticas' or activa == 'auditoria'} ? 'active'">
+                        <i class="bi bi-shield-lock me-1"></i>Gestion UAI
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" th:href="@{/admin}"><i class="bi bi-kanban me-2 text-uai-blue"></i>Panel Administrativo (M12)</a></li>
+                        <li><a class="dropdown-item" th:href="@{/estadisticas}"><i class="bi bi-bar-chart-line me-2 text-uai-blue"></i>Estadisticas e Indicadores (M13)</a></li>
+                        <li sec:authorize="hasRole('ADMIN')"><hr class="dropdown-divider"></li>
+                        <li sec:authorize="hasRole('ADMIN')">
+                            <a class="dropdown-item" th:href="@{/auditoria}"><i class="bi bi-activity me-2 text-uai-blue"></i>Auditoria y Parametros (M15)</a>
+                        </li>
+                    </ul>
+                </li>
+            </ul>
+
+            <!-- Acciones de Usuario + Notificaciones M05 -->
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <!-- Notificaciones (M05) -->
+                <a sec:authorize="isAuthenticated()" th:href="@{/notificaciones}"
+                   class="btn btn-sm btn-outline-light position-relative" title="Centro de Notificaciones">
+                    <i class="bi bi-bell"></i>
+                    <span th:if="${notificacionesNoLeidas != null and notificacionesNoLeidas > 0}"
+                          th:text="${notificacionesNoLeidas}"
+                          class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-warning text-dark">
+                        0
+                    </span>
+                </a>
+
+                <!-- Usuario Autenticado -->
+                <div sec:authorize="isAuthenticated()" class="dropdown">
+                    <button class="btn btn-sm btn-uai-gold dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-person-circle me-1"></i>
+                        <span th:text="${usuarioActual != null ? usuarioActual.nombres : #authentication.name}">Usuario</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li class="px-3 py-2 small text-muted border-bottom">
+                            <div class="fw-semibold text-dark" th:text="${usuarioActual != null ? usuarioActual.nombreCompleto : #authentication.name}">Usuario</div>
+                            <div th:text="${#authentication.name}">correo@uai.edu.pe</div>
+                            <span class="badge bg-uai-blue mt-1" th:if="${usuarioActual != null}" th:text="${usuarioActual.rol}">ROL</span>
+                        </li>
+                        <li><a class="dropdown-item" th:href="@{/perfil}"><i class="bi bi-person-vcard me-2"></i>Mi Perfil Academico (M02)</a></li>
+                        <li><a class="dropdown-item" th:href="@{/notificaciones}"><i class="bi bi-bell me-2"></i>Notificaciones (M05)</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form th:action="@{/logout}" method="post" class="px-2">
+                                <button type="submit" class="dropdown-item text-danger rounded">
+                                    <i class="bi bi-box-arrow-right me-2"></i>Cerrar Sesion
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Visitante Anonimo -->
+                <a sec:authorize="isAnonymous()" th:href="@{/registro}" class="btn btn-sm btn-outline-light">
+                    Registrarse
+                </a>
+                <a sec:authorize="isAnonymous()" th:href="@{/login}" class="btn btn-sm btn-uai-gold">
+                    <i class="bi bi-box-arrow-in-right me-1"></i>Iniciar Sesion
+                </a>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- ==================== ALERTAS FLASH GLOBALES ==================== -->
+<div th:fragment="alertas" class="container mt-3">
+    <div th:if="${mensajeExito}" class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+        <i class="bi bi-check-circle-fill me-2"></i>
+        <span th:text="${mensajeExito}">Operacion exitosa</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+    <div th:if="${mensajeError}" class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+        <span th:text="${mensajeError}">Ocurrio un error</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+    <div th:if="${mensajeInfo}" class="alert alert-info alert-dismissible fade show shadow-sm" role="alert">
+        <i class="bi bi-info-circle-fill me-2"></i>
+        <span th:text="${mensajeInfo}">Informacion</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+</div>
+
+<!-- ==================== FOOTER + CHATBOT FLOTANTE (M14) + SCRIPTS ==================== -->
+<th:block th:fragment="footer">
+    <footer class="uai-footer py-4 mt-5">
+        <div class="container">
+            <div class="row g-3 align-items-center">
+                <div class="col-md-6">
+                    <div class="fw-bold text-white d-flex align-items-center gap-2">
+                        <span class="uai-brand-badge" style="width:26px;height:26px;font-size:0.75rem;">UAI</span>
+                        UAI Global &mdash; Movilidad a un Clic
+                    </div>
+                    <p class="small mb-0 mt-1 text-white-50">
+                        Direccion de Vinculacion Universidad-Empresa y Bolsa de Trabajo &middot; Universidad Autonoma de Ica
+                        (Sedes Chincha, Ica y Huacho).
+                    </p>
+                </div>
+                <div class="col-md-6 text-md-end small">
+                    <div th:if="${resumenPortal != null}">
+                        <i class="bi bi-envelope-fill text-uai-gold me-1"></i>
+                        <span th:text="${resumenPortal.correoContacto()}">vinculacion@autonomadeica.edu.pe</span>
+                        <span class="mx-2 text-white-50">|</span>
+                        <i class="bi bi-telephone-fill text-uai-gold me-1"></i>
+                        <span th:text="${resumenPortal.telefonoContacto()}">+51 (056) 261-234</span>
+                    </div>
+                    <div class="text-white-50 mt-1">
+                        1.er Hackathon de Sistemas UAI 2026 &middot; Categoria CODE JUNIOR
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Widget Flotante del Chatbot UAI Global (M14) -->
+    <button id="uaiChatLauncher" type="button" class="uai-chat-launcher" aria-label="Abrir asistente virtual UAI Global" title="Asistente Virtual UAI Global">
+        <i class="bi bi-chat-dots-fill fs-4"></i>
+    </button>
+
+    <div id="uaiChatPanel" class="uai-chat-panel" role="dialog" aria-label="Chatbot UAI Global"
+         th:attr="data-user-email=${usuarioActual != null ? usuarioActual.email : ''}">
+        <div class="uai-chat-header">
+            <div class="d-flex align-items-center gap-2">
+                <span class="uai-brand-badge" style="width:28px;height:28px;font-size:0.78rem;">IA</span>
+                <div>
+                    <div class="fw-bold small mb-0">Asistente UAI Global</div>
+                    <div style="font-size: 0.7rem;" class="text-uai-gold">Orientacion Academica &middot; Solo lectura</div>
+                </div>
+            </div>
+            <button id="uaiChatClose" type="button" class="btn-close btn-close-white btn-sm" aria-label="Cerrar"></button>
+        </div>
+
+        <div id="uaiChatMessages" class="uai-chat-messages">
+            <div class="uai-chat-bubble bot">
+                Hola! Soy el asistente orientativo de <strong>UAI Global</strong>. Consulto datos reales de convenios, convocatorias, costos y requisitos. Nunca apruebo ni modifico expedientes. En que te ayudo hoy?
+            </div>
+        </div>
+
+        <div class="uai-chat-quick">
+            <button type="button" class="btn btn-outline-uai uai-chat-quick-btn" data-query="¿Requisitos?">¿Requisitos?</button>
+            <button type="button" class="btn btn-outline-uai uai-chat-quick-btn" data-query="¿Qué es COIL?">¿Qué es COIL?</button>
+            <button type="button" class="btn btn-outline-uai uai-chat-quick-btn" data-query="Costos a Chile">Costos a Chile</button>
+            <button type="button" class="btn btn-outline-uai uai-chat-quick-btn" data-query="Homologación 70%">Homologación 70%</button>
+        </div>
+
+        <form id="uaiChatForm" class="uai-chat-form">
+            <input id="uaiChatInput" type="text" class="form-control form-control-sm"
+                   placeholder="Escribe tu consulta sobre movilidad..." autocomplete="off" required>
+            <button type="submit" class="btn btn-uai-primary btn-sm px-3" aria-label="Enviar">
+                <i class="bi bi-send-fill"></i>
+            </button>
+        </form>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:src="@{/js/chatbot.js}"></script>
+</th:block>
+
+</body>
+</html>

@@ -10,7 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * M15 - Configuracion institucional y auditoria de operaciones criticas.
+ * M15 - Configuracion institucional y auditoria automatica de operaciones criticas.
  */
 @Service
 public class AuditoriaService {
@@ -25,7 +25,7 @@ public class AuditoriaService {
     }
 
     /**
-     * Complejidad O(1): insercion directa del evento en la tabla de auditoria.
+     * Complejidad O(1): insercion directa del evento en la bitacora de auditoria.
      */
     @Transactional
     public AuditoriaLog registrarEvento(String email, String rol, String accion,
@@ -44,15 +44,20 @@ public class AuditoriaService {
     }
 
     /**
-     * Complejidad O(k) con k <= 100 usando indice por fecha_evento.
+     * Complejidad O(k) con k <= 100 usando indice por fecha_evento descendente.
      */
     @Transactional(readOnly = true)
     public List<AuditoriaLog> listarUltimosEventos() {
         return auditoriaLogRepository.findTop100ByOrderByFechaEventoDesc();
     }
 
+    @Transactional(readOnly = true)
+    public List<AuditoriaLog> listarPorUsuario(String email) {
+        return auditoriaLogRepository.findByUsuarioEmailIgnoreCaseOrderByFechaEventoDesc(email);
+    }
+
     /**
-     * Complejidad O(1) promedio por indice unico en clave.
+     * Complejidad O(1) promedio por indice unico sobre la columna clave.
      */
     @Transactional(readOnly = true)
     public String obtenerParametro(String clave, String valorPorDefecto) {
@@ -61,12 +66,14 @@ public class AuditoriaService {
                 .orElse(valorPorDefecto);
     }
 
-    /**
-     * Complejidad O(p) donde p es el numero reducido de parametros institucionales.
-     */
     @Transactional(readOnly = true)
     public List<ParametroSistema> listarParametros() {
         return parametroSistemaRepository.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ParametroSistema> listarParametrosPorCategoria(String categoria) {
+        return parametroSistemaRepository.findByCategoria(categoria);
     }
 
     @Transactional

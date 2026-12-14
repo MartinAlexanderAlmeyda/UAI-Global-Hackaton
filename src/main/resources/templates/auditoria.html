@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Configuracion, Auditoria y Monitoreo')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar('auditoria')}"></nav>
+
+<section class="uai-page-header">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <h1 class="h3 fw-bold mb-1"><i class="bi bi-activity me-2 text-uai-gold"></i>Configuracion, Auditoria y Monitoreo (M15)</h1>
+            <p class="small text-white-50 mb-0">
+                Parametros institucionales en vivo, bitacora de operaciones criticas y monitoreo de salud del sistema (solo ADMIN).
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <a th:href="@{/api/health}" target="_blank" class="btn btn-sm btn-uai-gold">
+                <i class="bi bi-heart-pulse me-1"></i>JSON /api/health
+            </a>
+            <a th:href="@{/actuator/health}" target="_blank" class="btn btn-sm btn-outline-light">
+                <i class="bi bi-cpu me-1"></i>Actuator Health
+            </a>
+        </div>
+    </div>
+</section>
+
+<div th:replace="~{fragments/layout :: alertas}"></div>
+
+<main class="container py-4">
+    <!-- Parametros del Sistema -->
+    <section class="uai-card p-4 mb-4">
+        <h2 class="h5 fw-bold text-uai-blue mb-3">
+            <i class="bi bi-sliders me-2 text-uai-gold"></i>Parametros Institucionales del Sistema
+        </h2>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle small mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>Clave</th>
+                    <th>Categoria</th>
+                    <th>Descripcion</th>
+                    <th>Valor Actual (Editable)</th>
+                    <th>Actualizado</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="p : ${parametros}">
+                    <td><code th:text="${p.clave}">CLAVE</code></td>
+                    <td><span class="badge bg-uai-blue" th:text="${p.categoria}">CAT</span></td>
+                    <td class="text-muted" th:text="${p.descripcion}">Descripcion</td>
+                    <td style="min-width: 280px;">
+                        <form th:action="@{/auditoria/parametros}" method="post" class="d-flex gap-1">
+                            <input type="hidden" name="clave" th:value="${p.clave}">
+                            <input type="text" name="valor" class="form-control form-control-sm" th:value="${p.valor}" required>
+                            <button type="submit" class="btn btn-sm btn-uai-primary">Guardar</button>
+                        </form>
+                    </td>
+                    <td class="text-muted" th:text="${#temporals.format(p.actualizadoEn, 'dd/MM/yyyy HH:mm')}">Fecha</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Bitacora de Auditoria -->
+    <section class="uai-card p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h2 class="h5 fw-bold text-uai-blue mb-0">
+                <i class="bi bi-shield-check me-2 text-uai-gold"></i>Ultimos Eventos de Auditoria (<span th:text="${#lists.size(eventosAuditoria)}">0</span>)
+            </h2>
+            <input type="text" id="filtroAuditoria" class="form-control form-control-sm" style="max-width: 260px;"
+                   placeholder="Filtrar por usuario, accion o entidad...">
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle small mb-0" id="tablaAuditoria">
+                <thead class="table-light">
+                <tr>
+                    <th>Fecha / Hora</th>
+                    <th>Usuario</th>
+                    <th>Rol</th>
+                    <th>Accion</th>
+                    <th>Entidad / ID</th>
+                    <th>Detalle</th>
+                    <th>IP</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="ev : ${eventosAuditoria}">
+                    <td class="text-nowrap" th:text="${#temporals.format(ev.fechaEvento, 'dd/MM/yyyy HH:mm:ss')}">Fecha</td>
+                    <td><code th:text="${ev.usuarioEmail}">admin@uai.edu.pe</code></td>
+                    <td><span class="badge bg-secondary" th:text="${ev.rolUsuario}">ADMIN</span></td>
+                    <td><strong class="text-uai-blue" th:text="${ev.accion}">ACCION</strong></td>
+                    <td th:text="${ev.entidad + ' #' + ev.entidadId}">ENTIDAD</td>
+                    <td class="text-muted" th:text="${ev.detalle}">Detalle</td>
+                    <td><code th:text="${ev.ipOrigen}">127.0.0.1</code></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<script>
+    const filtroInput = document.getElementById('filtroAuditoria');
+    if (filtroInput) {
+        filtroInput.addEventListener('input', function () {
+            const q = this.value.toLowerCase();
+            document.querySelectorAll('#tablaAuditoria tbody tr').forEach(function (tr) {
+                tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none';
+            });
+        });
+    }
+</script>
+
+<th:block th:replace="~{fragments/layout :: footer}"></th:block>
+</body>
+</html>
