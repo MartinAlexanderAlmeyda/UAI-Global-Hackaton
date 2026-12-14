@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Doble Titulacion y Homologacion 70%')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar('homologacion')}"></nav>
+
+<section class="uai-page-header">
+    <div class="container">
+        <h1 class="h3 fw-bold mb-1"><i class="bi bi-journal-check me-2 text-uai-gold"></i>Doble Titulacion y Homologacion Academica (M10)</h1>
+        <p class="small text-white-50 mb-0">
+            Regla obligatoria UAI: alcanzar al menos <strong>70.0% de equivalencia curricular</strong> para convalidar el semestre sin perder el ciclo.
+        </p>
+    </div>
+</section>
+
+<div th:replace="~{fragments/layout :: alertas}"></div>
+
+<main class="container py-4">
+    <div class="row g-4 mb-4">
+        <!-- Simulador Regla >= 70% -->
+        <div class="col-lg-5">
+            <div class="uai-card p-4 h-100">
+                <h2 class="h5 fw-bold text-uai-blue mb-3">
+                    <i class="bi bi-percent me-2 text-uai-gold"></i>Simulador Rapido Regla &ge; 70%
+                </h2>
+                <form th:action="@{/homologacion/simular}" method="post" class="row g-3">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Total cursos UAI del ciclo</label>
+                        <input type="number" name="totalCursosUai" class="form-control" min="1" max="12"
+                               th:value="${simTotal != null ? simTotal : 5}" required>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Cursos equivalentes en destino</label>
+                        <input type="number" name="cursosEquivalentes" class="form-control" min="0" max="12"
+                               th:value="${simEquivalentes != null ? simEquivalentes : 4}" required>
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-uai-primary w-100">Evaluar Porcentaje de Homologacion</button>
+                    </div>
+                </form>
+
+                <div th:if="${resultadoSimulacion != null}" class="mt-4 p-3 rounded-3 border"
+                     th:classappend="${resultadoSimulacion.cumpleMinimo70() ? 'bg-success bg-opacity-10 border-success' : 'bg-danger bg-opacity-10 border-danger'}">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <strong th:classappend="${resultadoSimulacion.cumpleMinimo70() ? 'text-success' : 'text-danger'}"
+                                th:text="${resultadoSimulacion.cumpleMinimo70() ? 'CUMPLE MINIMO >= 70%' : 'NO ALCANZA EL 70%'}">Estado</strong>
+                        <span class="h4 fw-bold mb-0" th:text="${resultadoSimulacion.porcentajeHomologacion()} + '%'">80%</span>
+                    </div>
+                    <p class="small mb-0" th:text="${resultadoSimulacion.diagnosticoOrientativo()}">Diagnostico</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Formulario Solicitud Oficial de Homologacion -->
+        <div class="col-lg-7">
+            <div class="uai-card p-4 h-100">
+                <h2 class="h5 fw-bold text-uai-blue mb-3">
+                    <i class="bi bi-file-earmark-plus me-2 text-uai-gold"></i>Registrar Solicitud de Homologacion
+                </h2>
+                <form th:action="@{/homologacion/solicitar}" method="post" class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Convenio / Universidad Destino *</label>
+                        <select name="convenioId" class="form-select form-select-sm" required>
+                            <option th:each="c : ${conveniosActivos}" th:value="${c.id}"
+                                    th:text="${c.universidadSocia + ' (' + c.pais + ')'}">UBO</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Vincular a Postulacion (Opcional)</label>
+                        <select name="postulacionId" class="form-select form-select-sm">
+                            <option value="">-- Sin postulacion vinculada --</option>
+                            <option th:each="p : ${misPostulaciones}" th:value="${p.id}"
+                                    th:text="${p.codigoPostulacion + ' - ' + p.convocatoria.titulo}">POST</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Modalidad *</label>
+                        <select name="modalidad" class="form-select form-select-sm" required>
+                            <option th:each="m : ${modalidades}" th:value="${m}" th:text="${m}">PRESENCIAL</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Carrera UAI *</label>
+                        <input type="text" name="carreraUai" class="form-control form-control-sm"
+                               th:value="${usuarioActual != null and usuarioActual.carrera != null ? usuarioActual.carrera : 'Ingenieria de Sistemas'}" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Programa en Destino *</label>
+                        <input type="text" name="programaDestino" class="form-control form-control-sm"
+                               placeholder="Ej. Ing. Informatica - UBO" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Total Cursos UAI *</label>
+                        <input type="number" name="totalCursosUai" class="form-control form-control-sm" min="1" value="5" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Cursos Equivalentes *</label>
+                        <input type="number" name="cursosEquivalentes" class="form-control form-control-sm" min="0" value="4" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Detalle de Cursos Equivalentes</label>
+                        <input type="text" name="detalleEquivalenciasJson" class="form-control form-control-sm"
+                               placeholder="Ej. Arquitectura de Software <-> Diseno de Software">
+                    </div>
+                    <div class="col-12 text-end">
+                        <button type="submit" class="btn btn-uai-gold px-4">
+                            <i class="bi bi-send-check me-1"></i>Enviar Solicitud de Homologacion
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Programas de Doble Titulacion -->
+    <section class="uai-card p-4 mb-4">
+        <h2 class="h5 fw-bold text-uai-blue mb-3">
+            <i class="bi bi-award-fill me-2 text-uai-gold"></i>Programas de Doble Titulacion Disponibles
+        </h2>
+        <div th:if="${#lists.isEmpty(dobleTitulacion)}" class="small text-muted">
+            No hay programas de doble titulacion activos en este momento.
+        </div>
+        <div class="row g-3" th:if="${!#lists.isEmpty(dobleTitulacion)}">
+            <div class="col-md-6" th:each="dt : ${dobleTitulacion}">
+                <div class="border rounded-3 p-3 h-100 bg-light">
+                    <span class="badge badge-doble mb-2">DOBLE TITULACION</span>
+                    <h3 class="h6 fw-bold text-uai-blue mb-1" th:text="${dt.nombrePrograma}">Programa</h3>
+                    <div class="small text-muted mb-2" th:text="${dt.convenio.universidadSocia + ' · ' + dt.ciudad + ', ' + dt.pais}">UBO</div>
+                    <p class="small mb-2" th:text="${dt.descripcionAcademica}">Descripcion</p>
+                    <div class="small">
+                        <strong>Duracion:</strong> <span th:text="${dt.duracionMeses} + ' meses'">10 meses</span> &middot;
+                        <strong>Ingles min.:</strong> <span th:text="${dt.nivelInglesMinimo}">B1</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Mis Solicitudes de Homologacion -->
+    <section class="uai-card p-4">
+        <h2 class="h5 fw-bold text-uai-blue mb-3">
+            <i class="bi bi-list-check me-2 text-uai-gold"></i>Mis Solicitudes de Homologacion
+        </h2>
+        <div th:if="${#lists.isEmpty(solicitudes)}" class="small text-muted">
+            Aun no has registrado solicitudes de homologacion.
+        </div>
+        <div class="table-responsive" th:if="${!#lists.isEmpty(solicitudes)}">
+            <table class="table table-hover align-middle small mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>Codigo</th>
+                    <th>Convenio / Programa Destino</th>
+                    <th>Cursos</th>
+                    <th>% Homologacion</th>
+                    <th>Estado</th>
+                    <th>Observacion Academica</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="s : ${solicitudes}">
+                    <td><code th:text="${s.codigoSolicitud}">HOM-2026</code></td>
+                    <td>
+                        <strong th:text="${s.convenio.universidadSocia}">UBO</strong>
+                        <div class="text-muted" th:text="${s.carreraUai + ' -> ' + s.programaDestino}">Carrera</div>
+                    </td>
+                    <td th:text="${s.cursosEquivalentes + ' / ' + s.totalCursosUai}">4 / 5</td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${s.cumpleMinimo70 ? 'bg-success' : 'bg-danger'}"
+                              th:text="${s.porcentajeHomologacion + '%'}">80%</span>
+                    </td>
+                    <td><span class="badge bg-uai-blue" th:text="${s.estado}">EN_REVISION</span></td>
+                    <td class="text-muted" th:text="${s.observacionAcademica}">Diagnostico</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<th:block th:replace="~{fragments/layout :: footer}"></th:block>
+</body>
+</html>

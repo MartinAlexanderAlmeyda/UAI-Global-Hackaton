@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Aviso del Sistema')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar('')}"></nav>
+
+<main class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-7 col-lg-6">
+            <div class="uai-card p-4 p-md-5 text-center">
+                <div class="display-4 fw-bold text-uai-blue mb-2" th:text="${status != null ? status : 'Aviso'}">Aviso</div>
+                <h1 class="h4 fw-bold mb-3" th:text="${tituloError != null ? tituloError : 'No pudimos completar tu solicitud'}">
+                    No pudimos completar tu solicitud
+                </h1>
+                <p class="text-muted mb-4"
+                   th:text="${detalleError != null ? detalleError : (message != null and !#strings.isEmpty(message) ? message : 'La pagina solicitada no esta disponible o requiere permisos adicionales.')}">
+                    La pagina solicitada no esta disponible o requiere permisos adicionales.
+                </p>
+                <div class="d-flex justify-content-center gap-2 flex-wrap">
+                    <a th:href="@{/}" class="btn btn-uai-primary">
+                        <i class="bi bi-house-door me-1"></i>Volver al Inicio
+                    </a>
+                    <a th:href="@{/convocatorias}" class="btn btn-outline-uai">
+                        <i class="bi bi-megaphone me-1"></i>Ver Convocatorias
+                    </a>
+                    <a th:href="@{/login}" class="btn btn-uai-gold">
+                        <i class="bi bi-box-arrow-in-right me-1"></i>Iniciar Sesion
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<th:block th:replace="~{fragments/layout :: footer}"></th:block>
+</body>
+</html>

@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Panel Administrativo Institucional')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar('admin')}"></nav>
+
+<section class="uai-page-header">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <h1 class="h3 fw-bold mb-1"><i class="bi bi-kanban me-2 text-uai-gold"></i>Panel Administrativo y Gestion Institucional (M12)</h1>
+            <p class="small text-white-50 mb-0">
+                Revision de postulaciones, orden de merito de desempate, gestion de convenios/convocatorias y roles RBAC.
+            </p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <form th:action="@{/admin/alertas/generar}" method="post">
+                <button type="submit" class="btn btn-sm btn-uai-gold">
+                    <i class="bi bi-bell-fill me-1"></i>Generar Alertas de Cierre
+                </button>
+            </form>
+            <a th:href="@{/estadisticas}" class="btn btn-sm btn-outline-light">
+                <i class="bi bi-bar-chart-line me-1"></i>Ver Estadisticas
+            </a>
+        </div>
+    </div>
+</section>
+
+<div th:replace="~{fragments/layout :: alertas}"></div>
+
+<main class="container py-4">
+    <!-- KPIs Rapidos -->
+    <div class="row g-3 mb-4" th:if="${estadisticas != null}">
+        <div class="col-6 col-md-3">
+            <div class="uai-kpi-card p-3 text-center">
+                <div class="h3 fw-bold text-uai-blue mb-0" th:text="${estadisticas.conveniosActivos()}">0</div>
+                <div class="small text-muted">Convenios Activos</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="uai-kpi-card gold-accent p-3 text-center">
+                <div class="h3 fw-bold text-warning mb-0" th:text="${estadisticas.convocatoriasAbiertas() + estadisticas.convocatoriasProximasAVencer()}">0</div>
+                <div class="small text-muted">Convocatorias Vigentes</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="uai-kpi-card p-3 text-center">
+                <div class="h3 fw-bold text-primary mb-0" th:text="${estadisticas.postulacionesEnProceso()}">0</div>
+                <div class="small text-muted">Postulaciones en Proceso</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="uai-kpi-card gold-accent p-3 text-center">
+                <div class="h3 fw-bold text-success mb-0" th:text="${estadisticas.postulacionesAprobadas()}">0</div>
+                <div class="small text-muted">Postulaciones Aprobadas</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pestanas de Gestion -->
+    <ul class="nav nav-pills mb-3 gap-2" id="adminTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-postulaciones" type="button">
+                <i class="bi bi-clipboard2-check me-1"></i>Postulaciones (<span th:text="${#lists.size(postulaciones)}">0</span>)
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-convenios" type="button">
+                <i class="bi bi-building me-1"></i>Convenios (<span th:text="${#lists.size(convenios)}">0</span>)
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-convocatorias" type="button">
+                <i class="bi bi-megaphone me-1"></i>Convocatorias (<span th:text="${#lists.size(convocatorias)}">0</span>)
+            </button>
+        </li>
+        <li class="nav-item" role="presentation" sec:authorize="hasRole('ADMIN')">
+            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-usuarios" type="button">
+                <i class="bi bi-people me-1"></i>Usuarios y Roles (ADMIN)
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+        <!-- TAB 1: REVISION DE POSTULACIONES + DESEMPATE -->
+        <div class="tab-pane fade show active" id="tab-postulaciones">
+            <div class="uai-card p-4 mb-4">
+                <h2 class="h5 fw-bold text-uai-blue mb-3">Bandeja de Revision de Postulaciones</h2>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle small mb-0">
+                        <thead class="table-light">
+                        <tr>
+                            <th>Codigo</th>
+                            <th>Estudiante / Sede</th>
+                            <th>Convocatoria</th>
+                            <th>Merito (Homol. / Prom. / Ciclo)</th>
+                            <th>Estado Actual</th>
+                            <th>Revisar / Cambiar Estado</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="p : ${postulaciones}">
+                            <td>
+                                <code th:text="${p.codigoPostulacion}">POST</code>
+                                <div><a th:href="@{/expediente(postulacionId=${p.id})}" class="small">Ver expediente</a></div>
+                            </td>
+                            <td>
+                                <strong th:text="${p.estudiante.nombreCompleto}">Estudiante</strong>
+                                <div class="text-muted" th:text="${p.estudiante.sede + ' · ' + p.estudiante.carrera}">Sede</div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold" th:text="${p.convocatoria.codigo}">CONV</div>
+                                <div class="text-muted" th:text="${p.convocatoria.convenio.universidadSocia}">UBO</div>
+                            </td>
+                            <td>
+                                <span class="badge bg-success" th:text="${p.porcentajeHomologacionEstimado} + '%'">80%</span>
+                                <span class="ms-1" th:text="'Prom: ' + ${p.promedioAlPostular} + ' | ' + ${p.cicloAlPostular} + '.o'">15.8</span>
+                            </td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${p.estado.name() == 'APROBADA' ? 'bg-success' : (p.estado.name() == 'RECHAZADA' ? 'bg-danger' : (p.estado.name() == 'OBSERVADA' ? 'bg-warning text-dark' : 'bg-uai-blue'))}"
+                                      th:text="${p.estado}">EN_REVISION</span>
+                            </td>
+                            <td>
+                                <form th:if="${p.estado.name() != 'APROBADA' and p.estado.name() != 'RECHAZADA'}"
+                                      th:action="@{/admin/postulaciones/{id}/revisar(id=${p.id})}" method="post"
+                                      class="d-flex flex-wrap gap-1">
+                                    <select name="nuevoEstado" class="form-select form-select-sm" style="width:135px;">
+                                        <option th:each="e : ${estadosPostulacion}" th:value="${e}" th:text="${e}"
+                                                th:selected="${e == p.estado}">EN_REVISION</option>
+                                    </select>
+                                    <input type="text" name="observaciones" class="form-control form-control-sm"
+                                           placeholder="Observacion..." style="width:155px;">
+                                    <button type="submit" class="btn btn-sm btn-uai-primary">Aplicar</button>
+                                </form>
+                                <span th:if="${p.estado.name() == 'APROBADA' or p.estado.name() == 'RECHAZADA'}"
+                                      class="text-muted fst-italic">Estado final</span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Desempate O(n log n) por Convocatoria -->
+            <div class="uai-card p-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div>
+                        <h3 class="h6 fw-bold text-uai-blue mb-0">Orden de Merito y Desempate de Vacantes <code>O(n log n)</code></h3>
+                        <span class="small text-muted">Prioridad: 1.º % Homologacion &rarr; 2.º Promedio &rarr; 3.º Ciclo &rarr; 4.º Fecha de envio</span>
+                    </div>
+                    <form th:action="@{/admin}" method="get" class="d-flex gap-2">
+                        <select name="convocatoriaDesempateId" class="form-select form-select-sm">
+                            <option value="">-- Seleccionar convocatoria --</option>
+                            <option th:each="c : ${convocatorias}" th:value="${c.id}" th:text="${c.codigo + ' - ' + c.titulo}"
+                                    th:selected="${c.id == convocatoriaDesempateId}">CONV</option>
+                        </select>
+                        <button type="submit" class="btn btn-sm btn-outline-uai">Ordenar</button>
+                    </form>
+                </div>
+
+                <div th:if="${rankingDesempate != null}" class="table-responsive">
+                    <table class="table table-sm align-middle small mb-0">
+                        <thead class="table-light">
+                        <tr>
+                            <th>Puesto</th>
+                            <th>Codigo</th>
+                            <th>Estudiante</th>
+                            <th>% Homologacion</th>
+                            <th>Promedio</th>
+                            <th>Ciclo</th>
+                            <th>Estado</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="r, st : ${rankingDesempate}">
+                            <td><span class="badge bg-uai-blue" th:text="'#' + ${st.count}">#1</span></td>
+                            <td><code th:text="${r.codigoPostulacion}">POST</code></td>
+                            <td th:text="${r.estudiante.nombreCompleto}">Nombre</td>
+                            <td class="fw-bold text-success" th:text="${r.porcentajeHomologacionEstimado} + '%'">80%</td>
+                            <td th:text="${r.promedioAlPostular}">15.8</td>
+                            <td th:text="${r.cicloAlPostular} + '.o'">7.o</td>
+                            <td><span class="badge bg-secondary" th:text="${r.estado}">ESTADO</span></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: GESTION DE CONVENIOS -->
+        <div class="tab-pane fade" id="tab-convenios">
+            <div class="row g-4">
+                <div class="col-lg-5">
+                    <div class="uai-card p-4">
+                        <h2 class="h6 fw-bold text-uai-blue mb-3">Registrar Nuevo Convenio</h2>
+                        <form th:action="@{/admin/convenios/guardar}" method="post" class="row g-2">
+                            <div class="col-5">
+                                <label class="form-label small fw-semibold">Codigo *</label>
+                                <input type="text" name="codigo" class="form-control form-control-sm" placeholder="CONV-INT-ARG-01" required>
+                            </div>
+                            <div class="col-7">
+                                <label class="form-label small fw-semibold">Universidad Socia *</label>
+                                <input type="text" name="universidadSocia" class="form-control form-control-sm" required>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Pais *</label>
+                                <input type="text" name="pais" class="form-control form-control-sm" required>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Ciudad *</label>
+                                <input type="text" name="ciudad" class="form-control form-control-sm" required>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Alcance</label>
+                                <select name="alcance" class="form-select form-select-sm">
+                                    <option th:each="a : ${alcances}" th:value="${a}" th:text="${a}">INTERNACIONAL</option>
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Estado</label>
+                                <select name="estado" class="form-select form-select-sm">
+                                    <option th:each="e : ${estadosConvenio}" th:value="${e}" th:text="${e}">ACTIVO</option>
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Fecha Inicio *</label>
+                                <input type="date" name="fechaInicio" class="form-control form-control-sm" value="2026-01-01" required>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Fecha Fin *</label>
+                                <input type="date" name="fechaFin" class="form-control form-control-sm" value="2030-12-31" required>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold">Carreras Aplicables</label>
+                                <input type="text" name="carrerasAplicables" class="form-control form-control-sm" value="TODAS">
+                            </div>
+                            <div class="col-12 d-flex gap-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="permiteCoil" value="true" checked id="admCoil">
+                                    <label class="form-check-label small" for="admCoil">Permite COIL</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="permiteDobleTitulacion" value="true" id="admDoble">
+                                    <label class="form-check-label small" for="admDoble">Doble Titulacion</label>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold">Beneficios</label>
+                                <textarea name="beneficios" rows="2" class="form-control form-control-sm"
+                                          placeholder="Exoneracion de pension en destino (pagas pension UAI)."></textarea>
+                            </div>
+                            <div class="col-12 mt-2">
+                                <button type="submit" class="btn btn-sm btn-uai-primary w-100">Guardar Convenio</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="col-lg-7">
+                    <div class="uai-card p-4">
+                        <h2 class="h6 fw-bold text-uai-blue mb-3">Convenios Registrados</h2>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover align-middle small mb-0">
+                                <thead class="table-light">
+                                <tr>
+                                    <th>Codigo</th>
+                                    <th>Universidad / Pais</th>
+                                    <th>Estado</th>
+                                    <th>Cambiar Estado</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="c : ${convenios}">
+                                    <td><code th:text="${c.codigo}">CONV</code></td>
+                                    <td>
+                                        <strong th:text="${c.universidadSocia}">Univ</strong>
+                                        <div class="text-muted" th:text="${c.pais + ' (' + c.alcance + ')'}">Pais</div>
+                                    </td>
+                                    <td><span class="badge bg-secondary" th:text="${c.estado}">ACTIVO</span></td>
+                                    <td>
+                                        <form th:action="@{/admin/convenios/{id}/estado(id=${c.id})}" method="post" class="d-flex gap-1">
+                                            <select name="nuevoEstado" class="form-select form-select-sm" style="width:110px;">
+                                                <option th:each="e : ${estadosConvenio}" th:value="${e}" th:text="${e}"
+                                                        th:selected="${e == c.estado}">ACTIVO</option>
+                                            </select>
+                                            <button type="submit" class="btn btn-sm btn-outline-uai">OK</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: GESTION DE CONVOCATORIAS -->
+        <div class="tab-pane fade" id="tab-convocatorias">
+            <div class="row g-4">
+                <div class="col-lg-5">
+                    <div class="uai-card p-4">
+                        <h2 class="h6 fw-bold text-uai-blue mb-3">Publicar Nueva Convocatoria</h2>
+                        <form th:action="@{/admin/convocatorias/guardar}" method="post" class="row g-2">
+                            <div class="col-5">
+                                <label class="form-label small fw-semibold">Codigo *</label>
+                                <input type="text" name="codigo" class="form-control form-control-sm" placeholder="CONV-2026-JUN-09" required>
+                            </div>
+                            <div class="col-7">
+                                <label class="form-label small fw-semibold">Titulo *</label>
+                                <input type="text" name="titulo" class="form-control form-control-sm" required>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold">Convenio *</label>
+                                <select name="convenioId" class="form-select form-select-sm" required>
+                                    <option th:each="c : ${convenios}" th:value="${c.id}" th:text="${c.codigo + ' - ' + c.universidadSocia}">CONV</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold">Destino Referencial (Opcional)</label>
+                                <select name="destinoProgramaId" class="form-select form-select-sm">
+                                    <option value="">-- Ninguno --</option>
+                                    <option th:each="d : ${destinos}" th:value="${d.id}" th:text="${d.nombrePrograma}">Destino</option>
+                                </select>
+                            </div>
+                            <div class="col-4">
+                                <label class="form-label small fw-semibold">Modalidad</label>
+                                <select name="modalidad" class="form-select form-select-sm">
+                                    <option th:each="m : ${modalidades}" th:value="${m}" th:text="${m}">PRESENCIAL</option>
+                                </select>
+                            </div>
+                            <div class="col-4">
+                                <label class="form-label small fw-semibold">Periodo</label>
+                                <select name="periodoSemestral" class="form-select form-select-sm">
+                                    <option th:each="per : ${periodos}" th:value="${per}" th:text="${per}">JUNIO</option>
+                                </select>
+                            </div>
+                            <div class="col-4">
+                                <label class="form-label small fw-semibold">Anio</label>
+                                <input type="number" name="anio" class="form-control form-control-sm" value="2026" required>
+                            </div>
+                            <div class="col-4">
+                                <label class="form-label small fw-semibold">Ciclo Min.</label>
+                                <input type="number" name="cicloMinimo" class="form-control form-control-sm" value="6" min="1" max="10">
+                            </div>
+                            <div class="col-4">
+                                <label class="form-label small fw-semibold">Prom. Min.</label>
+                                <input type="number" step="0.1" name="promedioMinimo" class="form-control form-control-sm" value="14.0">
+                            </div>
+                            <div class="col-4">
+                                <label class="form-label small fw-semibold">Vacantes</label>
+                                <input type="number" name="vacantesTotales" class="form-control form-control-sm" value="5" min="1">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Apertura *</label>
+                                <input type="date" name="fechaApertura" class="form-control form-control-sm" value="2026-03-01" required>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Cierre *</label>
+                                <input type="date" name="fechaCierre" class="form-control form-control-sm" value="2027-02-28" required>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Estado</label>
+                                <select name="estado" class="form-select form-select-sm">
+                                    <option th:each="e : ${estadosConvocatoria}" th:value="${e}" th:text="${e}">ABIERTA</option>
+                                </select>
+                            </div>
+                            <div class="col-6 d-flex align-items-end">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="destacada" value="true" id="admDest">
+                                    <label class="form-check-label small" for="admDest">Destacar en Portada</label>
+                                </div>
+                            </div>
+                            <div class="col-12 mt-2">
+                                <button type="submit" class="btn btn-sm btn-uai-primary w-100">Publicar Convocatoria</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                <div class="col-lg-7">
+                    <div class="uai-card p-4">
+                        <h2 class="h6 fw-bold text-uai-blue mb-3">Convocatorias Publicadas</h2>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover align-middle small mb-0">
+                                <thead class="table-light">
+                                <tr>
+                                    <th>Codigo / Titulo</th>
+                                    <th>Periodo</th>
+                                    <th>Vacantes</th>
+                                    <th>Estado</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="c : ${convocatorias}">
+                                    <td>
+                                        <code th:text="${c.codigo}">CONV</code>
+                                        <div class="fw-semibold" th:text="${c.titulo}">Titulo</div>
+                                    </td>
+                                    <td th:text="${c.periodoSemestral + ' ' + c.anio}">MARZO</td>
+                                    <td th:text="${c.vacantesDisponibles + '/' + c.vacantesTotales}">5/8</td>
+                                    <td><span class="badge bg-uai-blue" th:text="${c.estado}">ABIERTA</span></td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: USUARIOS Y ROLES (SOLO ADMIN) -->
+        <div class="tab-pane fade" id="tab-usuarios" sec:authorize="hasRole('ADMIN')">
+            <div class="uai-card p-4">
+                <h2 class="h5 fw-bold text-uai-blue mb-3">Gestion de Usuarios y Roles RBAC (Solo ADMIN)</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle small mb-0">
+                        <thead class="table-light">
+                        <tr>
+                            <th>Usuario</th>
+                            <th>Correo</th>
+                            <th>Sede / Carrera</th>
+                            <th>Rol Actual</th>
+                            <th>Cambiar Rol</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="u : ${usuarios}">
+                            <td class="fw-semibold" th:text="${u.nombreCompleto}">Usuario</td>
+                            <td><code th:text="${u.email}">email</code></td>
+                            <td th:text="${u.sede + ' · ' + (u.carrera != null ? u.carrera : '-')}">Sede</td>
+                            <td><span class="badge bg-uai-blue" th:text="${u.rol}">ROL</span></td>
+                            <td>
+                                <form th:action="@{/admin/usuarios/{id}/rol(id=${u.id})}" method="post" class="d-flex gap-1">
+                                    <select name="nuevoRol" class="form-select form-select-sm" style="width:140px;">
+                                        <option th:each="r : ${roles}" th:value="${r}" th:text="${r}"
+                                                th:selected="${r == u.rol}">ESTUDIANTE</option>
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-outline-uai">Actualizar</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<th:block th:replace="~{fragments/layout :: footer}"></th:block>
+</body>
+</html>

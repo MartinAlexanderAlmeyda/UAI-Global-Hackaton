@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Convocatorias y Oportunidades')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar('convocatorias')}"></nav>
+
+<section class="uai-page-header">
+    <div class="container">
+        <h1 class="h3 fw-bold mb-1"><i class="bi bi-megaphone me-2 text-uai-gold"></i>Convocatorias de Movilidad 2026 (M04)</h1>
+        <p class="small text-white-50 mb-0">
+            Periodos semestrales Marzo y Junio &middot; Modalidades Presencial, COIL, Posgrado y Doble Titulacion.
+        </p>
+    </div>
+</section>
+
+<div th:replace="~{fragments/layout :: alertas}"></div>
+
+<main class="container py-4">
+    <!-- Filtros -->
+    <div class="uai-card p-3 p-md-4 mb-4">
+        <form th:action="@{/convocatorias}" method="get" class="row g-3 align-items-end">
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Pais</label>
+                <select name="pais" class="form-select form-select-sm">
+                    <option value="">Todos</option>
+                    <option th:each="p : ${paises}" th:value="${p}" th:text="${p}"
+                            th:selected="${filtro != null and p == filtro.pais()}">Chile</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Carrera</label>
+                <input type="text" name="carrera" class="form-control form-control-sm"
+                       th:value="${filtro != null ? filtro.carrera() : ''}" placeholder="Ej. Ingenieria de Sistemas">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Modalidad</label>
+                <select name="modalidad" class="form-select form-select-sm">
+                    <option value="">Todas</option>
+                    <option th:each="m : ${modalidades}" th:value="${m}" th:text="${m}"
+                            th:selected="${filtro != null and m == filtro.modalidad()}">PRESENCIAL</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Periodo</label>
+                <select name="periodo" class="form-select form-select-sm">
+                    <option value="">Marzo / Junio</option>
+                    <option th:each="per : ${periodos}" th:value="${per}" th:text="${per}"
+                            th:selected="${filtro != null and per == filtro.periodo()}">MARZO</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Estado</label>
+                <select name="estado" class="form-select form-select-sm">
+                    <option value="">Todos</option>
+                    <option th:each="e : ${estados}" th:value="${e}" th:text="${e}"
+                            th:selected="${filtro != null and e == filtro.estado()}">ABIERTA</option>
+                </select>
+            </div>
+            <div class="col-12 text-end d-flex gap-2 justify-content-end">
+                <a th:href="@{/convocatorias}" class="btn btn-sm btn-outline-secondary">Limpiar</a>
+                <button type="submit" class="btn btn-sm btn-uai-primary px-4">
+                    <i class="bi bi-funnel me-1"></i>Filtrar Convocatorias
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <div th:if="${#lists.isEmpty(convocatorias)}" class="uai-card p-5 text-center text-muted">
+        No hay convocatorias que coincidan con tus filtros actuales.
+    </div>
+
+    <div class="row g-3" th:if="${!#lists.isEmpty(convocatorias)}">
+        <div class="col-lg-6" th:each="conv : ${convocatorias}">
+            <div class="uai-card uai-card-hover p-4 h-100 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-1 mb-2">
+                    <div class="d-flex gap-1 flex-wrap">
+                        <span class="badge"
+                              th:classappend="${conv.estado.name() == 'PROXIMA_A_VENCER' ? 'bg-warning text-dark' : (conv.estado.name() == 'ABIERTA' ? 'bg-success' : 'bg-secondary')}"
+                              th:text="${conv.estado}">ABIERTA</span>
+                        <span class="badge"
+                              th:classappend="${conv.modalidad.name() == 'COIL' ? 'badge-coil' : (conv.modalidad.name() == 'DOBLE_TITULACION' ? 'badge-doble' : (conv.modalidad.name() == 'POSGRADO' ? 'badge-posgrado' : 'badge-presencial'))}"
+                              th:text="${conv.modalidad}">PRESENCIAL</span>
+                        <span class="badge bg-light text-dark border" th:text="${conv.periodoSemestral + ' ' + conv.anio}">MARZO 2026</span>
+                    </div>
+                    <code class="small" th:text="${conv.codigo}">CONV-2026</code>
+                </div>
+
+                <h2 class="h5 fw-bold text-uai-blue mb-1" th:text="${conv.titulo}">Titulo</h2>
+                <p class="small text-muted mb-3">
+                    <i class="bi bi-building me-1 text-uai-gold"></i>
+                    <strong th:text="${conv.convenio.universidadSocia}">Univ</strong> &middot;
+                    <span th:text="${conv.convenio.ciudad + ', ' + conv.convenio.pais}">Ciudad, Pais</span>
+                </p>
+
+                <div class="row g-2 small bg-light rounded-3 p-2 mb-3">
+                    <div class="col-6 col-sm-4">
+                        <span class="text-muted d-block">Ciclo minimo</span>
+                        <strong th:text="${conv.cicloMinimo} + '.o ciclo'">6.o ciclo</strong>
+                    </div>
+                    <div class="col-6 col-sm-4">
+                        <span class="text-muted d-block">Promedio min.</span>
+                        <strong th:text="${conv.promedioMinimo}">14.00</strong>
+                    </div>
+                    <div class="col-6 col-sm-4">
+                        <span class="text-muted d-block">Ingles / Creditos</span>
+                        <strong th:text="${conv.nivelInglesMinimo + ' / ' + conv.creditosMinimos}">A2 / 100</strong>
+                    </div>
+                    <div class="col-6 col-sm-4">
+                        <span class="text-muted d-block">Homologacion</span>
+                        <strong class="text-success" th:text="'≥ ' + ${conv.porcentajeHomologacionMinimo} + '%'">&ge; 70%</strong>
+                    </div>
+                    <div class="col-6 col-sm-4">
+                        <span class="text-muted d-block">Vacantes</span>
+                        <strong th:text="${conv.vacantesDisponibles + ' / ' + conv.vacantesTotales}">5 / 8</strong>
+                    </div>
+                    <div class="col-6 col-sm-4">
+                        <span class="text-muted d-block">Cierre</span>
+                        <strong class="text-danger" th:text="${conv.fechaCierre}">2026</strong>
+                    </div>
+                </div>
+
+                <p class="small text-muted mb-2" th:if="${conv.requisitosTexto != null}" th:text="${conv.requisitosTexto}">Requisitos</p>
+                <div class="small mb-3">
+                    <strong>Carreras elegibles:</strong> <span class="text-muted" th:text="${conv.carrerasElegibles}">TODAS</span>
+                </div>
+
+                <div class="mt-auto pt-3 border-top d-flex flex-wrap gap-2 justify-content-between">
+                    <div class="d-flex gap-2">
+                        <a th:if="${conv.destinoPrograma != null}"
+                           th:href="@{/calculadora(destinoId=${conv.destinoPrograma.id})}"
+                           class="btn btn-sm btn-outline-uai">
+                            <i class="bi bi-calculator me-1"></i>Simular Costo
+                        </a>
+                        <a th:href="@{/elegibilidad}" class="btn btn-sm btn-outline-secondary">
+                            <i class="bi bi-check2-circle me-1"></i>Elegibilidad
+                        </a>
+                    </div>
+                    <a th:href="@{/postulaciones(convocatoriaId=${conv.id})}" class="btn btn-sm btn-uai-gold">
+                        <i class="bi bi-send-fill me-1"></i>Postular Ahora
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<th:block th:replace="~{fragments/layout :: footer}"></th:block>
+</body>
+</html>

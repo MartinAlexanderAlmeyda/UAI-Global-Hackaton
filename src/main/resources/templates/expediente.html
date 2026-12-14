@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Expediente Digital')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar('expediente')}"></nav>
+
+<section class="uai-page-header">
+    <div class="container">
+        <h1 class="h3 fw-bold mb-1"><i class="bi bi-folder2-open me-2 text-uai-gold"></i>Expediente Digital Seguro (M09)</h1>
+        <p class="small text-white-50 mb-0">
+            Descarga formatos oficiales UAI, carga tus documentos en PDF, PNG, JPG o DOCX (max. 10 MB) y revisa su validacion.
+        </p>
+    </div>
+</section>
+
+<div th:replace="~{fragments/layout :: alertas}"></div>
+
+<main class="container py-4">
+    <div class="row g-4">
+        <!-- Columna Izquierda: Formatos Oficiales + Subida -->
+        <div class="col-lg-4">
+            <!-- Formatos Descargables -->
+            <div class="uai-card p-4 mb-4">
+                <h2 class="h6 fw-bold text-uai-blue text-uppercase mb-3">
+                    <i class="bi bi-download me-1 text-uai-gold"></i>Formatos Institucionales UAI
+                </h2>
+                <div class="d-grid gap-2">
+                    <a th:href="@{/expediente/formato/carta-motivacion}" class="btn btn-sm btn-outline-uai text-start">
+                        <i class="bi bi-file-earmark-text me-2"></i>Formato Carta de Motivacion
+                    </a>
+                    <a th:href="@{/expediente/formato/plan-homologacion}" class="btn btn-sm btn-outline-uai text-start">
+                        <i class="bi bi-file-earmark-spreadsheet me-2"></i>Formato Plan de Homologacion (&ge; 70%)
+                    </a>
+                    <a th:href="@{/expediente/formato/carta-compromiso}" class="btn btn-sm btn-outline-uai text-start">
+                        <i class="bi bi-file-earmark-check me-2"></i>Formato Carta de Compromiso
+                    </a>
+                </div>
+            </div>
+
+            <!-- Subir Documento -->
+            <div class="uai-card p-4">
+                <h2 class="h6 fw-bold text-uai-blue text-uppercase mb-3">
+                    <i class="bi bi-cloud-upload me-1 text-uai-gold"></i>Cargar Documento al Expediente
+                </h2>
+                <div th:if="${#lists.isEmpty(misPostulaciones)}" class="small text-muted">
+                    Primero debes registrar una postulacion en <a th:href="@{/postulaciones}">Mis Postulaciones</a> para adjuntar documentos.
+                </div>
+                <form th:if="${!#lists.isEmpty(misPostulaciones)}"
+                      th:action="@{/expediente/subir}" method="post" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Postulacion *</label>
+                        <select name="postulacionId" class="form-select form-select-sm" required>
+                            <option th:each="p : ${misPostulaciones}" th:value="${p.id}"
+                                    th:text="${p.codigoPostulacion + ' - ' + p.convocatoria.convenio.pais}"
+                                    th:selected="${p.id == postulacionIdSeleccionada}">POST</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Tipo de Documento *</label>
+                        <select name="tipoDocumento" class="form-select form-select-sm" required>
+                            <option value="RECORD_ACADEMICO">Record Academico</option>
+                            <option value="DNI_PASAPORTE">DNI o Pasaporte Vigente</option>
+                            <option value="CARTA_MOTIVACION">Carta de Motivacion</option>
+                            <option value="PLAN_HOMOLOGACION">Propuesta de Homologacion (&ge; 70%)</option>
+                            <option value="CERTIFICADO_IDIOMA">Certificado de Idioma</option>
+                            <option value="CARTA_COMPROMISO">Carta de Compromiso / Aval</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Archivo (PDF, PNG, JPG, DOCX - max 10 MB) *</label>
+                        <input type="file" name="archivo" class="form-control form-control-sm"
+                               accept=".pdf,.png,.jpg,.jpeg,.docx" required>
+                    </div>
+                    <button type="submit" class="btn btn-uai-primary w-100">
+                        <i class="bi bi-upload me-1"></i>Subir al Expediente
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Columna Derecha: Documentos Cargados + Validacion Staff -->
+        <div class="col-lg-8">
+            <div class="uai-card p-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <h2 class="h5 fw-bold text-uai-blue mb-0">
+                        Documentos del Expediente (<span th:text="${#lists.size(documentos)}">0</span>)
+                    </h2>
+
+                    <!-- Filtro por Postulacion (Staff puede revisar cualquier postulacion) -->
+                    <form th:action="@{/expediente}" method="get" class="d-flex gap-2">
+                        <select name="postulacionId" class="form-select form-select-sm" onchange="this.form.submit()">
+                            <option value="">Todos mis documentos</option>
+                            <option th:each="p : ${esStaff ? todasPostulaciones : misPostulaciones}"
+                                    th:value="${p.id}"
+                                    th:text="${p.codigoPostulacion + ' (' + p.estudiante.nombres + ')'}"
+                                    th:selected="${p.id == postulacionIdSeleccionada}">POST</option>
+                        </select>
+                    </form>
+                </div>
+
+                <div th:if="${#lists.isEmpty(documentos)}" class="text-center text-muted py-5">
+                    <i class="bi bi-file-earmark-x fs-1 d-block mb-2"></i>
+                    No hay documentos cargados para esta seleccion.
+                </div>
+
+                <div class="table-responsive" th:if="${!#lists.isEmpty(documentos)}">
+                    <table class="table table-hover align-middle small mb-0">
+                        <thead class="table-light">
+                        <tr>
+                            <th>Postulacion</th>
+                            <th>Tipo / Archivo</th>
+                            <th>Tamano</th>
+                            <th>Estado</th>
+                            <th>Observacion</th>
+                            <th th:if="${esStaff}">Validar (Staff)</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="d : ${documentos}">
+                            <td><code th:text="${d.postulacion.codigoPostulacion}">POST</code></td>
+                            <td>
+                                <div class="fw-semibold text-uai-blue" th:text="${d.tipoDocumento}">TIPO</div>
+                                <div class="text-muted" th:text="${d.nombreArchivo}">archivo.pdf</div>
+                            </td>
+                            <td th:text="${(d.tamanoBytes / 1024) + ' KB'}">120 KB</td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${d.estado.name() == 'VALIDADO' ? 'bg-success' : (d.estado.name() == 'OBSERVADO' ? 'bg-danger' : 'bg-warning text-dark')}"
+                                      th:text="${d.estado}">PENDIENTE</span>
+                            </td>
+                            <td class="text-muted" th:text="${d.observacionValidacion != null ? d.observacionValidacion : '-'}">-</td>
+                            <td th:if="${esStaff}">
+                                <form th:action="@{/expediente/{id}/validar(id=${d.id})}" method="post" class="d-flex gap-1">
+                                    <input type="hidden" name="postulacionId" th:value="${postulacionIdSeleccionada}">
+                                    <select name="nuevoEstado" class="form-select form-select-sm" style="width:110px;">
+                                        <option th:each="ed : ${estadosDocumento}" th:value="${ed}" th:text="${ed}"
+                                                th:selected="${ed == d.estado}">VALIDADO</option>
+                                    </select>
+                                    <input type="text" name="observacion" class="form-control form-control-sm" placeholder="Nota" style="width:110px;">
+                                    <button type="submit" class="btn btn-sm btn-uai-primary">OK</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<th:block th:replace="~{fragments/layout :: footer}"></th:block>
+</body>
+</html>

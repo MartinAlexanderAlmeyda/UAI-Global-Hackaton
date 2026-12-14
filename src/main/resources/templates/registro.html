@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Registro de Estudiante')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar('registro')}"></nav>
+
+<section class="uai-page-header">
+    <div class="container">
+        <h1 class="h3 fw-bold mb-1"><i class="bi bi-person-plus me-2 text-uai-gold"></i>Registro de Estudiante UAI (M02)</h1>
+        <p class="small text-white-50 mb-0">Crea tu perfil academico para evaluar tu elegibilidad y postular a convocatorias de movilidad.</p>
+    </div>
+</section>
+
+<div th:replace="~{fragments/layout :: alertas}"></div>
+
+<main class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <div class="uai-card p-4 p-md-5">
+                <form th:action="@{/registro}" method="post">
+                    <h2 class="h6 fw-bold text-uai-blue text-uppercase mb-3 border-bottom pb-2">Datos Personales y Cuenta</h2>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Nombres *</label>
+                            <input type="text" name="nombres" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Apellidos *</label>
+                            <input type="text" name="apellidos" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Codigo de Estudiante</label>
+                            <input type="text" name="codigoEstudiante" class="form-control" placeholder="Ej. UAI2024123">
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label small fw-semibold">Correo Institucional *</label>
+                            <input type="email" name="email" class="form-control" placeholder="nombre@uai.edu.pe" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Contrasena (min. 6 caracteres) *</label>
+                            <input type="password" name="password" class="form-control" minlength="6" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold">Telefono</label>
+                            <input type="text" name="telefono" class="form-control" placeholder="+51 999 000 000">
+                        </div>
+                    </div>
+
+                    <h2 class="h6 fw-bold text-uai-blue text-uppercase mb-3 border-bottom pb-2">Perfil Academico UAI</h2>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Sede UAI *</label>
+                            <select name="sede" class="form-select" required>
+                                <option th:each="s : ${sedes}" th:value="${s}" th:text="${s}">CHINCHA</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Facultad</label>
+                            <input type="text" name="facultad" class="form-control"
+                                   value="Facultad de Ingenieria, Ciencias y Administracion">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Carrera Profesional *</label>
+                            <select name="carrera" class="form-select" required>
+                                <option value="Ingenieria de Sistemas">Ingenieria de Sistemas</option>
+                                <option value="Administracion">Administracion</option>
+                                <option value="Contabilidad">Contabilidad</option>
+                                <option value="Derecho">Derecho</option>
+                                <option value="Psicologia">Psicologia</option>
+                                <option value="Enfermeria">Enfermeria</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold">Ciclo Actual (1-10) *</label>
+                            <input type="number" name="cicloActual" class="form-control" min="1" max="10" value="6" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold">Promedio Ponderado (0-20) *</label>
+                            <input type="number" step="0.01" name="promedioPonderado" class="form-control" min="0" max="20" value="15.00" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold">Creditos Aprobados *</label>
+                            <input type="number" name="creditosAprobados" class="form-control" min="0" value="110" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold">Nivel de Ingles</label>
+                            <select name="nivelIngles" class="form-select">
+                                <option th:each="n : ${nivelesIngles}" th:value="${n}" th:text="${n}">A2</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <a th:href="@{/login}" class="btn btn-outline-secondary">Ya tengo cuenta</a>
+                        <button type="submit" class="btn btn-uai-primary px-4">
+                            <i class="bi bi-check-circle me-1"></i>Crear Cuenta de Estudiante
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</main>
+
+<th:block th:replace="~{fragments/layout :: footer}"></th:block>
+</body>
+</html>
