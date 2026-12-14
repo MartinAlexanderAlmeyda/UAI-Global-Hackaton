@@ -1,6 +1,7 @@
 package com.uai.global.service;
 
 import com.uai.global.dto.CalculoPresupuestoRequestDTO;
+import com.uai.global.dto.CalculoPresupuestoResponseDTO;
 import com.uai.global.dto.EvaluacionElegibilidadRequestDTO;
 import com.uai.global.dto.EvaluacionElegibilidadResponseDTO;
 import com.uai.global.dto.OportunidadRankeadaDTO;
@@ -20,7 +21,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * M07 - Motor de evaluacion de elegibilidad y ranking multicriterio O(n log n).
+ * M07 - Motor estrella de evaluacion de elegibilidad y ranking multicriterio O(n log n).
+ * Evalua el perfil academico y financiero del estudiante frente a todas las convocatorias vigentes.
  */
 @Service
 public class ElegibilidadService {
@@ -41,9 +43,26 @@ public class ElegibilidadService {
     }
 
     /**
-     * Complejidad O(n log n) donde n es el numero de convocatorias vigentes:
-     * - Evaluacion de requisitos y puntaje multicriterio por convocatoria: O(n).
-     * - Ordenamiento del ranking (elegibles primero, luego mayor puntaje): O(n log n).
+     * Registro interno inmutable (Java 21 Record) que acompaña el ordenamiento multicriterio
+     * sin alterar el contrato publico de OportunidadRankeadaDTO.
+     */
+    private record EvaluacionInterna(
+            OportunidadRankeadaDTO oportunidad,
+            boolean entraEnPresupuesto,
+            BigDecimal ahorroAcademicoEstimado
+    ) {
+    }
+
+    /**
+     * ALGORITMO ESTRELLA — Complejidad temporal O(n log n) y espacial O(n),
+     * donde n es el numero de convocatorias vigentes:
+     * 1. Evaluacion lineal O(n): verifica 6 criterios ponderados (ciclo >= 6, carrera, promedio,
+     *    creditos, idioma ingles y presupuesto) construyendo listas detalladas de cumplidos vs. pendientes.
+     * 2. Ranking multicriterio O(n log n) con TimSort (Comparator estable):
+     *    (a) Elegible primero -> (b) Mayor puntaje de compatibilidad ->
+     *    (c) Entra en presupuesto disponible -> (d) Mayor ahorro academico por convenio ->
+     *    (e) Menor costo de viaje estimado.
+     * Si el presupuesto disponible no cubre movilidad presencial, recomienda automaticamente COIL (costo 0).
      */
     @Transactional(readOnly = true)
     public EvaluacionElegibilidadResponseDTO evaluarPerfil(EvaluacionElegibilidadRequestDTO request) {
@@ -51,36 +70,46 @@ public class ElegibilidadService {
         List<Convocatoria> vigentes = convocatoriaService.listarVigentes();
 
         boolean faltaPresupuestoPresencial = false;
-        List<OportunidadRankeadaDTO> evaluadas = new ArrayList<>(vigentes.size());
+        List<EvaluacionInterna> evaluadas = new ArrayList<>(vigentes.size());
 
         for (Convocatoria conv : vigentes) {
-            OportunidadRankeadaDTO item = evaluarConvocatoria(request, conv, cumpleBasePregrado);
-            evaluadas.add(item);
+            EvaluacionInterna interna = evaluarConvocatoria(request, conv, cumpleBasePregrado);
+            evaluadas.add(interna);
             if (conv.getModalidad() == Modalidad.PRESENCIAL
                     && request.presupuestoDisponibleUsd() != null
-                    && item.costoEstimadoUsd().compareTo(request.presupuestoDisponibleUsd()) > 0) {
+                    && !interna.entraEnPresupuesto()) {
                 faltaPresupuestoPresencial = true;
             }
         }
 
-        // Ordenamiento multicriterio O(n log n): elegibles primero -> mayor puntaje -> menor costo
+        // Ordenamiento multicriterio O(n log n) con Comparator encadenado
         List<OportunidadRankeadaDTO> rankeadas = evaluadas.stream()
-                .sorted(Comparator.comparing(OportunidadRankeadaDTO::elegible).reversed()
-                        .thenComparing(Comparator.comparingDouble(OportunidadRankeadaDTO::puntajeCompatibilidad).reversed())
-                        .thenComparing(OportunidadRankeadaDTO::costoEstimadoUsd))
+                .sorted(Comparator
+                        .comparing((EvaluacionInterna e) -> e.oportunidad().elegible()).reversed()
+                        .thenComparing(Comparator.comparingDouble(
+                                (EvaluacionInterna e) -> e.oportunidad().puntajeCompatibilidad()).reversed())
+                        .thenComparing(Comparator.comparing(EvaluacionInterna::entraEnPresupuesto).reversed())
+                        .thenComparing(Comparator.comparing(EvaluacionInterna::ahorroAcademicoEstimado).reversed())
+                        .thenComparing(e -> e.oportunidad().costoEstimadoUsd()))
+                .map(EvaluacionInterna::oportunidad)
                 .toList();
 
         long totalElegibles = rankeadas.stream().filter(OportunidadRankeadaDTO::elegible).count();
+        long elegiblesCoil = rankeadas.stream()
+                .filter(o -> o.elegible() && o.modalidad() == Modalidad.COIL)
+                .count();
+
         String diagnostico;
         if (!cumpleBasePregrado) {
-            diagnostico = "Aun no cumples el requisito base de pregrado (6.o a 10.o ciclo). "
-                    + "Puedes prepararte fortaleciendo tu promedio, ingles y revisando programas COIL.";
+            diagnostico = "Veredicto orientativo: aun no cumples el requisito base de pregrado (6.o a 10.o ciclo). "
+                    + "Prepara tu promedio, creditos e ingles para futuras convocatorias de Marzo y Junio.";
         } else if (faltaPresupuestoPresencial) {
-            diagnostico = "Cumples el ciclo minimo de pregrado y calificas a " + totalElegibles
-                    + " convocatorias. Por presupuesto ajustado, te recomendamos priorizar programas COIL (costo viaje USD 0).";
+            diagnostico = "Veredicto orientativo: cumples la regla base de pregrado y calificas a " + totalElegibles
+                    + " convocatorias (" + elegiblesCoil + " en modalidad COIL). Como tu presupuesto es ajustado "
+                    + "para viajes presenciales, recomendamos priorizar programas COIL con costo de viaje USD 0.";
         } else {
-            diagnostico = "Perfil competitivo: cumples los requisitos base y calificas directamente a "
-                    + totalElegibles + " convocatorias vigentes.";
+            diagnostico = "Veredicto orientativo FAVORABLE: cumples los requisitos base y calificas directamente a "
+                    + totalElegibles + " convocatorias vigentes. Verifica >= 70% de homologacion antes de postular.";
         }
 
         return new EvaluacionElegibilidadResponseDTO(
@@ -107,14 +136,14 @@ public class ElegibilidadService {
         return evaluarPerfil(req);
     }
 
-    private OportunidadRankeadaDTO evaluarConvocatoria(EvaluacionElegibilidadRequestDTO req,
-                                                       Convocatoria conv,
-                                                       boolean cumpleBasePregrado) {
+    private EvaluacionInterna evaluarConvocatoria(EvaluacionElegibilidadRequestDTO req,
+                                                  Convocatoria conv,
+                                                  boolean cumpleBasePregrado) {
         List<String> cumplidos = new ArrayList<>();
         List<String> pendientes = new ArrayList<>();
         double puntaje = 0.0;
 
-        // 1. Ciclo academico (25 pts)
+        // 1. Ciclo academico (25 pts) — Regla obligatoria UAI: pregrado >= 6.o y <= 10.o ciclo
         if (conv.getModalidad() == Modalidad.POSGRADO
                 || (cumpleBasePregrado && req.cicloActual() != null && req.cicloActual() >= conv.getCicloMinimo())) {
             cumplidos.add("Ciclo academico cumple minimo (" + conv.getCicloMinimo() + ".o ciclo)");
@@ -123,8 +152,8 @@ public class ElegibilidadService {
             pendientes.add("Requiere cursar al menos " + conv.getCicloMinimo() + ".o ciclo (regla pregrado 6.o-10.o)");
         }
 
-        // 2. Carrera (20 pts)
-        if (conv.getCarrerasElegibles().equalsIgnoreCase("TODAS")
+        // 2. Carrera elegible (20 pts)
+        if ("todas".equalsIgnoreCase(conv.getCarrerasElegibles().trim())
                 || (req.carrera() != null && !req.carrera().isBlank()
                 && conv.getCarrerasElegibles().toLowerCase(Locale.ROOT)
                 .contains(req.carrera().trim().toLowerCase(Locale.ROOT)))) {
@@ -160,32 +189,47 @@ public class ElegibilidadService {
             pendientes.add("Nivel de ingles requerido: " + conv.getNivelInglesMinimo());
         }
 
-        // 6. Presupuesto y afinidad de modalidad (10 pts)
-        BigDecimal costoEstimado = calcularCostoReferencial(conv);
-        if (req.presupuestoDisponibleUsd() == null
-                || costoEstimado.compareTo(req.presupuestoDisponibleUsd()) <= 0) {
-            cumplidos.add("Presupuesto compatible (estimado USD " + costoEstimado + ")");
+        // 6. Presupuesto y ahorro academico por convenio (10 pts + bono afinidad 5 pts con tope 100)
+        CalculoPresupuestoResponseDTO finanzas = calcularFinanzasReferenciales(conv);
+        BigDecimal costoEstimado = finanzas.costoTotalViaje();
+        BigDecimal ahorroEstimado = finanzas.ahorroAcademicoConvenio();
+
+        boolean entraEnPresupuesto = req.presupuestoDisponibleUsd() == null
+                || costoEstimado.compareTo(req.presupuestoDisponibleUsd()) <= 0;
+        if (entraEnPresupuesto) {
+            cumplidos.add("Presupuesto compatible (viaje estimado USD " + costoEstimado
+                    + ", ahorro convenio USD " + ahorroEstimado + ")");
             puntaje += 10.0;
         } else {
-            pendientes.add("Costo referencial USD " + costoEstimado + " excede presupuesto disponible");
+            pendientes.add("Costo referencial USD " + costoEstimado + " excede presupuesto disponible (USD "
+                    + req.presupuestoDisponibleUsd() + ")");
+        }
+
+        if (conv.getVacantesDisponibles() == null || conv.getVacantesDisponibles() <= 0) {
+            pendientes.add("Sin vacantes disponibles actualmente");
         }
 
         if (req.modalidadPreferida() != null && req.modalidadPreferida() == conv.getModalidad()) {
             puntaje = Math.min(100.0, puntaje + 5.0);
         }
 
-        boolean elegible = pendientes.isEmpty() && conv.getVacantesDisponibles() > 0;
+        boolean elegible = pendientes.isEmpty();
         String recomendacion;
         if (conv.getModalidad() == Modalidad.COIL) {
-            recomendacion = "Excelente alternativa internacional virtual con costo de viaje USD 0 y certificacion.";
+            recomendacion = "Alternativa internacional COIL recomendada: costo de viaje USD 0, certificacion "
+                    + "internacional y ahorro academico estimado USD " + ahorroEstimado + ".";
         } else if (elegible) {
             recomendacion = "Postulacion recomendada: verifica tu malla para superar el "
-                    + conv.getPorcentajeHomologacionMinimo() + "% de homologacion.";
+                    + conv.getPorcentajeHomologacionMinimo() + "% de homologacion (ahorro convenio USD "
+                    + ahorroEstimado + ").";
+        } else if (!entraEnPresupuesto) {
+            recomendacion = "El presupuesto no cubre este viaje presencial; evalua un programa COIL (USD 0) "
+                    + "o una movilidad nacional de menor costo.";
         } else {
-            recomendacion = "Revisa los requisitos pendientes o considera modalidad COIL mientras completas el perfil.";
+            recomendacion = "Completa los requisitos pendientes para postular en la siguiente ventana (Marzo/Junio).";
         }
 
-        return new OportunidadRankeadaDTO(
+        OportunidadRankeadaDTO dto = new OportunidadRankeadaDTO(
                 conv.getId(),
                 conv.getCodigo(),
                 conv.getTitulo(),
@@ -200,23 +244,35 @@ public class ElegibilidadService {
                 pendientes,
                 recomendacion
         );
+        return new EvaluacionInterna(dto, entraEnPresupuesto, ahorroEstimado);
     }
 
-    private BigDecimal calcularCostoReferencial(Convocatoria conv) {
-        if (conv.getModalidad() == Modalidad.COIL) {
-            return BigDecimal.ZERO;
-        }
+    private CalculoPresupuestoResponseDTO calcularFinanzasReferenciales(Convocatoria conv) {
         DestinoPrograma d = conv.getDestinoPrograma();
         if (d == null) {
-            return new BigDecimal("2500.00");
+            return calculadoraService.calcularPresupuesto(new CalculoPresupuestoRequestDTO(
+                    null,
+                    conv.getConvenio().getPais(),
+                    conv.getConvenio().getCiudad(),
+                    conv.getModalidad(),
+                    5,
+                    conv.getModalidad() == Modalidad.COIL ? BigDecimal.ZERO : new BigDecimal("500.00"),
+                    conv.getModalidad() == Modalidad.COIL ? BigDecimal.ZERO : new BigDecimal("280.00"),
+                    conv.getModalidad() == Modalidad.COIL ? BigDecimal.ZERO : new BigDecimal("180.00"),
+                    conv.getModalidad() == Modalidad.COIL ? BigDecimal.ZERO : new BigDecimal("50.00"),
+                    conv.getModalidad() == Modalidad.COIL ? BigDecimal.ZERO : new BigDecimal("150.00"),
+                    conv.getModalidad() == Modalidad.COIL ? BigDecimal.ZERO : new BigDecimal("80.00"),
+                    conv.getModalidad() == Modalidad.COIL ? BigDecimal.ZERO : new BigDecimal("100.00"),
+                    new BigDecimal("200.00"),
+                    new BigDecimal("1500.00")
+            ));
         }
-        CalculoPresupuestoRequestDTO req = new CalculoPresupuestoRequestDTO(
+        return calculadoraService.calcularPresupuesto(new CalculoPresupuestoRequestDTO(
                 d.getId(), d.getPais(), d.getCiudad(), d.getModalidad(), d.getDuracionMeses(),
                 d.getCostoPasajesRef(), d.getCostoAlojamientoMensualRef(),
                 d.getCostoAlimentacionMensualRef(), d.getCostoTransporteMensualRef(),
                 d.getCostoSeguroRef(), d.getCostoVisaRef(), d.getCostoOtrosRef(),
                 d.getPensionUaiMensual(), d.getPensionDestinoMensual()
-        );
-        return calculadoraService.calcularPresupuesto(req).costoTotalViaje();
+        ));
     }
 }

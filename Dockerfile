@@ -24,12 +24,13 @@ RUN mkdir -p /app/uploads/expedientes && chown -R uai:uai /app
 USER uai
 
 # Copiar JAR generado desde la etapa de compilacion
-COPY --from=build /app/target/*.jar /app/app.jar
+COPY --from=build /app/target/uai-global-*.jar /app/app.jar
 
-# Render inyecta PORT dinamicamente
+# Render inyecta PORT dinamicamente; perfil prod activado por defecto (Supabase PostgreSQL)
 ENV PORT=8080
+ENV SPRING_PROFILES_ACTIVE=prod
 ENV JAVA_OPTS="-Dfile.encoding=UTF-8 -XX:MaxRAMPercentage=75.0"
 
 EXPOSE 8080
 
-ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -Dserver.port=$PORT -jar /app/app.jar"]
+ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -Dserver.port=$PORT -Dspring.profiles.active=${SPRING_PROFILES_ACTIVE:-prod} -jar /app/app.jar"]
