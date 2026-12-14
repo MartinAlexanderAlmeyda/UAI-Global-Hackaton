@@ -2,12 +2,15 @@ package com.uai.global.validator;
 
 import com.uai.global.dto.CalculoPresupuestoRequestDTO;
 import com.uai.global.model.Convocatoria;
+import com.uai.global.model.EstadoConvocatoria;
 import com.uai.global.model.EstadoPostulacion;
 import com.uai.global.model.Modalidad;
 import com.uai.global.model.Usuario;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.stereotype.Component;
@@ -21,7 +24,12 @@ public class MovilidadValidator {
     public static final int CICLO_MINIMO_PREGRADO = 6;
     public static final int CICLO_MAXIMO_PREGRADO = 10;
     public static final BigDecimal HOMOLOGACION_MINIMA = new BigDecimal("70.00");
+    public static final BigDecimal HOMOLOGACION_MAXIMA = new BigDecimal("100.00");
     public static final long TAMANO_MAXIMO_ARCHIVO_BYTES = 10L * 1024L * 1024L;
+
+    private static final Set<String> EXTENSIONES_PERMITIDAS = Set.of(
+            ".pdf", ".png", ".jpg", ".jpeg", ".docx"
+    );
 
     private static final Set<String> MIME_PERMITIDOS = Set.of(
             "application/pdf",
@@ -48,10 +56,27 @@ public class MovilidadValidator {
     }
 
     /**
-     * Complejidad O(1): valida el minimo obligatorio de 70.0% de homologacion academica.
+     * Complejidad O(1): valida el rango obligatorio de homologacion academica [70.0%, 100.0%].
      */
     public boolean cumpleHomologacionMinima(BigDecimal porcentaje) {
-        return porcentaje != null && porcentaje.compareTo(HOMOLOGACION_MINIMA) >= 0;
+        return porcentaje != null
+                && porcentaje.compareTo(HOMOLOGACION_MINIMA) >= 0
+                && porcentaje.compareTo(HOMOLOGACION_MAXIMA) <= 0;
+    }
+
+    /**
+     * Complejidad O(1): rechaza porcentajes fuera de [70.0%, 100.0%] con mensaje explicito.
+     */
+    public void validarPorcentajeHomologacion(BigDecimal porcentaje) {
+        if (porcentaje == null) {
+            throw new IllegalArgumentException("El porcentaje de homologacion es obligatorio.");
+        }
+        if (porcentaje.compareTo(BigDecimal.ZERO) < 0 || porcentaje.compareTo(HOMOLOGACION_MAXIMA) > 0) {
+            throw new IllegalArgumentException("El porcentaje de homologacion debe estar entre 0% y 100%.");
+        }
+        if (porcentaje.compareTo(HOMOLOGACION_MINIMA) < 0) {
+            throw new IllegalArgumentException("La homologacion minima obligatoria es de 70.0% para no perder el ciclo.");
+        }
     }
 
     /**
@@ -92,10 +117,23 @@ public class MovilidadValidator {
                 || !estudiante.getNivelIngles().cumpleMinimo(convocatoria.getNivelInglesMinimo())) {
             incumplimientos.add("Nivel de ingles minimo requerido: " + convocatoria.getNivelInglesMinimo());
         }
+        if (convocatoria.getEstado() == EstadoConvocatoria.CERRADA
+                || (convocatoria.getFechaCierre() != null && convocatoria.getFechaCierre().isBefore(LocalDate.now()))) {
+            incumplimientos.add("La convocatoria se encuentra cerrada.");
+        }
         if (convocatoria.getVacantesDisponibles() == null || convocatoria.getVacantesDisponibles() <= 0) {
             incumplimientos.add("No hay vacantes disponibles en esta convocatoria.");
         }
         return incumplimientos;
+    }
+
+    /**
+     * Complejidad O(1): rechaza postulaciones duplicadas del mismo estudiante a la misma convocatoria.
+     */
+    public void validarPostulacionNoDuplicada(boolean yaPostulo) {
+        if (yaPostulo) {
+            throw new IllegalStateException("Ya registraste una postulacion para esta convocatoria.");
+        }
     }
 
     /**
@@ -126,8 +164,13 @@ public class MovilidadValidator {
         if (nombreArchivo == null || nombreArchivo.isBlank()) {
             throw new IllegalArgumentException("El nombre del archivo es obligatorio.");
         }
+        String nombreNormalizado = nombreArchivo.trim().toLowerCase(Locale.ROOT);
+        boolean extensionValida = EXTENSIONES_PERMITIDAS.stream().anyMatch(nombreNormalizado::endsWith);
+        if (!extensionValida) {
+            throw new IllegalArgumentException("Extension de archivo no permitida. Use .pdf, .png, .jpg, .jpeg o .docx.");
+        }
         if (tamanoBytes <= 0 || tamanoBytes > TAMANO_MAXIMO_ARCHIVO_BYTES) {
-            throw new IllegalArgumentException("El archivo debe pesar entre 1 byte y 10 MB.");
+            throw new IllegalArgumentException("El archivo esta vacio o supera el limite de 10 MB.");
         }
         if (tipoMime == null || !MIME_PERMITIDOS.contains(tipoMime)) {
             throw new IllegalArgumentException("Formato de archivo no permitido. Use PDF, PNG, JPG o DOCX.");
